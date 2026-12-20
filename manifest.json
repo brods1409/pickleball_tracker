@@ -1,8 +1,16 @@
 {
   "name": "Pickleball Tracker",
   "short_name": "Pickleball",
-  "start_url": "./",
+  "scope": "/pickleball_tracker/",
+  "start_url": "/pickleball_tracker/",
   "display": "standalone",
   "background_color": "#f1f5f9",
-  "theme_color": "#0f766e"
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "icon.jpeg",
+      "sizes": "192x192 512x512",
+      "type": "image/jpeg"
+    }
+  ]
 }
