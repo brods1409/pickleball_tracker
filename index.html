@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Pickleball Round Robin (4–8 Players) & Live Doubles Scorekeeper</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #0f766e;
+    --primary-dark: #115e59;
+    --primary-light: #ccfbf1;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --accent-light: #dbeafe;
+    --court: #15803d;
+    --court-dark: #166534;
+    --court-kitchen: #0f766e;
+    --amber: #f59e0b;
+    --amber-light: #fef3c7;
+    --danger: #dc2626;
+    --danger-light: #fee2e2;
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45; overflow-x: hidden;
+  }
+  /* Strict normal-flow view containers: never fixed/sticky overlays */
+  .view-container { position: relative; width: 100%; max-width: 900px; margin: 0 auto; padding: 14px 14px 48px; }
+  .hidden { display: none !important; }
+
+  .header-banner {
+    background: linear-gradient(135deg, #0f766e 0%, #0369a1 100%);
+    color: #fff; border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .header-banner h1 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; }
+  .header-banner p { margin: 0; font-size: 0.9rem; opacity: 0.92; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .card-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px;
+  }
+  .card-title { margin: 0; font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+  .controls-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .segmented {
+    display: inline-flex; background: #e2e8f0; padding: 4px; border-radius: 10px; gap: 4px; flex-wrap: wrap;
+  }
+  .segmented button {
+    border: none; background: transparent; color: #334155; font-weight: 700; font-size: 0.85rem;
+    padding: 8px 12px; border-radius: 8px; cursor: pointer; transition: 0.15s;
+  }
+  .segmented button.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+  .btn {
+    border: 1px solid var(--border); background: #fff; color: var(--text); font-weight: 700;
+    font-size: 0.88rem; padding: 9px 14px; border-radius: 10px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform 0.08s, background 0.15s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-accent:hover { background: var(--accent-dark); }
+  .btn-danger { background: var(--danger-light); color: var(--danger); border-color: #fecaca; }
+  .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+
+  /* Club Roster Manager */
+  .club-drawer {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; margin-bottom: 14px;
+  }
+  .club-add-row {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px;
+  }
+  .club-text-input {
+    flex: 1; min-width: 180px; padding: 9px 12px; border-radius: 9px;
+    border: 1px solid var(--border); background: #fff; font-size: 0.92rem; font-weight: 600;
+    color: var(--text); outline: none;
+  }
+  .club-text-input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
+  .club-chips {
+    display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+  }
+  .club-chip {
+    display: inline-flex; align-items: center; gap: 6px; background: #fff;
+    border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px 4px 12px;
+    font-size: 0.84rem; font-weight: 700; color: var(--text);
+  }
+  .club-chip.in-session {
+    background: var(--primary-light); border-color: #5eead4; color: var(--primary-dark);
+  }
+  .club-chip button {
+    border: none; background: transparent; color: var(--muted); font-weight: 800;
+    font-size: 0.95rem; cursor: pointer; padding: 0 2px; line-height: 1;
+  }
+  .club-chip button:hover { color: var(--danger); }
+
+  /* Active Roster Dropdown Slots */
+  .roster-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px;
+  }
+  .player-slot-card {
+    display: flex; flex-direction: column; gap: 6px; background: #f8fafc;
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+  }
+  .player-slot-card.duplicate {
+    border-color: var(--amber); background: var(--amber-light);
+  }
+  .player-slot-main {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .player-badge {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff;
+    font-weight: 800; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .player-select {
+    border: 1px solid var(--border); background: #fff; font-size: 0.94rem; font-weight: 700;
+    color: var(--text); width: 100%; padding: 7px 8px; border-radius: 8px; outline: none; cursor: pointer;
+  }
+  .player-select:focus { border-color: var(--primary); }
+  .custom-inline-row {
+    display: flex; gap: 6px; align-items: center; padding-left: 34px;
+  }
+  .custom-inline-input {
+    flex: 1; min-width: 0; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--primary);
+    background: #fff; font-size: 0.88rem; font-weight: 600; color: var(--text); outline: none;
+  }
+  .dup-warning {
+    margin-top: 10px; padding: 8px 12px; border-radius: 9px; background: var(--amber-light);
+    color: #92400e; font-size: 0.84rem; font-weight: 700;
+  }
+
+  .matches-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px;
+  }
+  .match-card {
+    background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius);
+    padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px;
+  }
+  .match-card.completed { border-color: #86efac; background: #f0fdf4; }
+  .match-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .game-tag { font-weight: 800; font-size: 0.9rem; color: var(--primary-dark); }
+  .sit-badge {
+    font-size: 0.78rem; font-weight: 600; background: var(--amber-light); color: #92400e;
+    padding: 3px 8px; border-radius: 999px;
+  }
+  .sit-badge.all-playing {
+    background: var(--primary-light); color: var(--primary-dark);
+  }
+
+  .team-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+  }
+  .team-row.winner { background: #dcfce7; border-color: #4ade80; }
+  .team-names { font-weight: 700; font-size: 0.92rem; flex: 1; min-width: 0; }
+  .team-sub { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+  .score-stepper { display: flex; align-items: center; gap: 6px; }
+  .step-btn {
+    width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border);
+    background: #fff; font-size: 1.2rem; font-weight: 800; cursor: pointer; color: var(--text);
+  }
+  .step-btn.plus { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .score-box {
+    width: 48px; height: 36px; text-align: center; font-size: 1.05rem; font-weight: 800;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text);
+  }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); background: #f8fafc; }
+  td.num, th.num { text-align: center; }
+  tr.rank-1 { background: #fefce8; font-weight: 700; }
+
+  /* Live Match View (Normal Document Flow - No Sticky/Fixed Overlays) */
+  .live-topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    background: #0f172a; color: #fff; padding: 14px 16px; border-radius: var(--radius); margin-bottom: 14px;
+  }
+  .live-title-group h2 { margin: 0; font-size: 1.15rem; }
+  .live-title-group p { margin: 2px 0 0; font-size: 0.82rem; color: #cbd5e1; }
+
+  .callout-scoreboard {
+    background: #0f172a; color: #fff; border-radius: var(--radius); padding: 16px;
+    text-align: center; margin-bottom: 14px; box-shadow: var(--shadow);
+  }
+  .callout-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700; }
+  .callout-digits {
+    font-size: 2.6rem; font-weight: 900; letter-spacing: 0.04em; margin: 4px 0;
+    color: #38bdf8; font-variant-numeric: tabular-nums;
+  }
+  .callout-sub { font-size: 0.92rem; font-weight: 700; color: #fde047; min-height: 1.4em; }
+  .last-spoken-pill {
+    display: inline-block; margin-top: 8px; background: rgba(255,255,255,0.1);
+    padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; color: #e2e8f0;
+  }
+
+  /* Pickleball Court Diagram */
+  .court-wrapper {
+    background: #14532d; padding: 12px; border-radius: var(--radius); margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .court-grid {
+    display: grid; grid-template-columns: 1fr 56px 1fr; border: 3px solid #ffffff;
+    border-radius: 6px; overflow: hidden; background: var(--court); min-height: 230px;
+  }
+  .court-side { display: flex; flex-direction: column; }
+  .service-box {
+    flex: 1; padding: 12px 10px; border-bottom: 2px solid #ffffff;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    position: relative; color: #fff; transition: background 0.2s;
+  }
+  .service-box:last-child { border-bottom: none; }
+  .service-box.active-server { background: #1d4ed8; box-shadow: inset 0 0 0 3px #fde047; }
+  .service-box.active-receiver { background: #0f766e; box-shadow: inset 0 0 0 2px #7dd3fc; }
+  .box-pos { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.85; font-weight: 700; }
+  .box-player { font-size: 1rem; font-weight: 800; margin: 4px 0; word-break: break-word; }
+  .role-badge {
+    font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .badge-srv { background: #fde047; color: #0f172a; }
+  .badge-rcv { background: #bae6fd; color: #0f172a; }
+
+  .kitchen-net {
+    background: var(--court-kitchen); border-left: 2px solid #fff; border-right: 2px solid #fff;
+    display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  .net-line {
+    position: absolute; top: 0; bottom: 0; left: 50%; width: 3px;
+    background: repeating-linear-gradient(to bottom, #fff 0, #fff 6px, transparent 6px, transparent 10px);
+    transform: translateX(-50%);
+  }
+  .kitchen-text {
+    writing-mode: vertical-rl; transform: rotate(180deg); color: rgba(255,255,255,0.9);
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; background: rgba(15,118,110,0.9);
+    padding: 6px 2px; z-index: 1;
+  }
+
+  .rally-actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;
+  }
+  .rally-btn {
+    border: none; border-radius: var(--radius); padding: 16px 12px; cursor: pointer;
+    color: #fff; text-align: center; box-shadow: var(--shadow); transition: transform 0.08s;
+  }
+  .rally-btn:active { transform: scale(0.98); }
+  .rally-btn.team-a { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .rally-btn.team-b { background: linear-gradient(135deg, #0f766e, #115e59); }
+  .rally-btn .r-title { display: block; font-size: 1.05rem; font-weight: 800; margin-bottom: 4px; }
+  .rally-btn .r-names { display: block; font-size: 0.82rem; opacity: 0.92; margin-bottom: 6px; }
+  .rally-btn .r-outcome {
+    display: inline-block; background: rgba(255,255,255,0.2); padding: 3px 10px;
+    border-radius: 999px; font-size: 0.76rem; font-weight: 800;
+  }
+
+  .voice-panel {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 10px;
+  }
+  .voice-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .voice-row:last-child { margin-bottom: 0; }
+  .voice-select {
+    flex: 1; min-width: 200px; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: #fff; font-size: 0.88rem; font-weight: 600;
+  }
+  .status-pill {
+    font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: var(--primary-light); color: var(--primary-dark);
+  }
+  .status-pill.warn { background: var(--amber-light); color: #92400e; }
+
+  .banner-win {
+    background: #dcfce7; border: 2px solid #22c55e; color: #14532d; border-radius: var(--radius);
+    padding: 14px; text-align: center; margin-bottom: 14px; font-weight: 800;
+  }
+</style>
+</head>
+<body>
+
+<!-- DASHBOARD VIEW -->
+<div id="dashboardView" class="view-container">
+  <div class="header-banner">
+    <h1 id="appBannerTitle">Pickleball Round Robin &amp; Live Scorekeeper</h1>
+    <p id="appBannerSub">Single-court rotation schedule (4–8 players), saved club roster, standings, and live doubles scorekeeper.</p>
+  </div>
+
+  <!-- Session Controls -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Session Settings</h2>
+      <div class="controls-bar" style="align-items:center;">
+        <button type="button" class="btn btn-sm" id="shuffleBtn">Shuffle Positions</button>
+        <button type="button" class="btn btn-danger btn-sm" id="resetScoresBtn">Reset Scores</button>
+      </div>
+    </div>
+    <div class="controls-bar">
+      <div>
+        <div style="font-size:0.75rem;font-weight:700;color:var(--muted);margin-bottom:4px;">NUMBER OF PLAYERS</div>
+        <div class="segmented" id="playerCountSelector">
+          <button type="button" data-count="4">4 Players</button>
+          <button type="button" data-count="5">5 Players</button>
+          <button type="button" data-count="6" class="active">6 Players</button>
+          <button type="button" data-count="7">7 Players</button>
+          <button type="button" data-count="8">8 Players</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;font-weight:700;color:var(--muted);margin-bottom:4px;">ROTATION FORMAT</div>
+        <div class="segmented" id="formatSelector"></div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;font-weight:700;color:var(--muted);margin-bottom:4px;">TARGET SCORE (WIN BY 2)</div>
+        <div class="segmented" id="targetSelector">
+          <button type="button" data-target="11" class="active">11 Pts</button>
+          <button type="button" data-target="15">15 Pts</button>
+          <button type="button" data-target="21">21 Pts</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Roster & Saved Club List -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title" id="rosterHeading">Today's Lineup (1–6)</h2>
+      <div class="controls-bar" style="align-items:center;gap:8px;">
+        <span style="font-size:0.8rem;color:var(--muted);" id="savedCountLabel">0 saved players</span>
+        <button type="button" class="btn btn-sm btn-primary" id="toggleClubDrawerBtn">Manage Club Roster</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Club Roster Manager -->
+    <div id="clubRosterDrawer" class="club-drawer hidden">
+      <div style="font-size:0.82rem;font-weight:700;color:var(--primary-dark);margin-bottom:8px;">
+        Saved Club Roster (automatically remembers any player you add or pick)
+      </div>
+      <div class="club-add-row">
+        <input type="text" id="newClubNameInput" class="club-text-input" placeholder="Enter player name (or comma-separated names)..." maxlength="160" />
+        <button type="button" class="btn btn-primary btn-sm" id="addClubNameBtn">Add to Roster</button>
+        <button type="button" class="btn btn-sm" id="fillLineupFromRosterBtn" title="Fill empty slots from saved roster">Auto-Fill Empty Slots</button>
+        <button type="button" class="btn btn-danger btn-sm" id="clearClubRosterBtn">Clear Saved List</button>
+      </div>
+      <div class="club-chips" id="clubChipsContainer"></div>
+    </div>
+
+    <!-- Dropdown Lineup Slots -->
+    <div class="roster-grid" id="rosterGrid"></div>
+    <div id="duplicateWarning" class="dup-warning hidden"></div>
+  </div>
+
+  <!-- Match Schedule -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title" id="scheduleHeading">Match Schedule (6 Games)</h2>
+      <span style="font-size:0.8rem;color:var(--muted);">Open Live Match for point-by-point tracking</span>
+    </div>
+    <div class="matches-grid" id="matchesGrid"></div>
+  </div>
+
+  <!-- Standings Leaderboard -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Live Standings</h2>
+      <span style="font-size:0.8rem;color:var(--muted);" id="rankingCriteriaText">Ranked by Wins, then Point Differential</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead id="standingsHead"></thead>
+        <tbody id="standingsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- LIVE DOUBLES MATCH VIEW -->
+<div id="liveMatchView" class="view-container hidden">
+  <div class="live-topbar">
+    <div class="live-title-group">
+      <h2 id="liveGameTitle">Game 1 — Live Doubles Scorekeeper</h2>
+      <p id="liveRestingText">Sitting out: Player 5, Player 6</p>
+    </div>
+    <div class="controls-bar" style="align-items:center;">
+      <button type="button" class="btn btn-sm" id="backToScheduleBtn">Back to Schedule</button>
+      <button type="button" class="btn btn-primary btn-sm" id="finishSaveBtn">Finish &amp; Save Score</button>
+    </div>
+  </div>
+
+  <div id="winBanner" class="banner-win hidden"></div>
+
+  <!-- 3-Number Callout Display -->
+  <div class="callout-scoreboard">
+    <div class="callout-label" id="scoringModeLabel">Official Doubles Callout (Serving – Receiving – Server)</div>
+    <div class="callout-digits" id="calloutDigits">0 - 0 - 2</div>
+    <div class="callout-sub" id="serverStatusText">Team A Serving — Server 2 (Right / Even Court)</div>
+    <div class="last-spoken-pill" id="lastCalloutPill">Ready: Zero, zero, two</div>
+  </div>
+
+  <!-- Top-Down Pickleball Court -->
+  <div class="court-wrapper">
+    <div class="court-grid">
+      <!-- Left Side: Team A -->
+      <div class="court-side">
+        <div class="service-box" id="boxA_Left">
+          <span class="box-pos">Left / Odd Court</span>
+          <span class="box-player" id="nameA_Left">Player 2</span>
+          <span class="role-badge hidden" id="badgeA_Left"></span>
+        </div>
+        <div class="service-box" id="boxA_Right">
+          <span class="box-pos">Right / Even Court</span>
+          <span class="box-player" id="nameA_Right">Player 1</span>
+          <span class="role-badge hidden" id="badgeA_Right"></span>
+        </div>
+      </div>
+
+      <!-- Center Net & Kitchen -->
+      <div class="kitchen-net">
+        <div class="net-line"></div>
+        <span class="kitchen-text">NON-VOLLEY ZONE</span>
+      </div>
+
+      <!-- Right Side: Team B -->
+      <div class="court-side">
+        <div class="service-box" id="boxB_Right">
+          <span class="box-pos">Right / Even Court</span>
+          <span class="box-player" id="nameB_Right">Player 3</span>
+          <span class="role-badge hidden" id="badgeB_Right"></span>
+        </div>
+        <div class="service-box" id="boxB_Left">
+          <span class="box-pos">Left / Odd Court</span>
+          <span class="box-player" id="nameB_Left">Player 4</span>
+          <span class="role-badge hidden" id="badgeB_Left"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rally Action Buttons -->
+  <div class="rally-actions">
+    <button type="button" class="rally-btn team-a" id="teamARallyBtn">
+      <span class="r-title">Team A Won Rally</span>
+      <span class="r-names" id="teamABtnNames">Player 1 &amp; Player 2</span>
+      <span class="r-outcome" id="teamAOutcomeTag">+1 Point (1 - 0 - 2)</span>
+    </button>
+    <button type="button" class="rally-btn team-b" id="teamBRallyBtn">
+      <span class="r-title">Team B Won Rally</span>
+      <span class="r-names" id="teamBBtnNames">Player 3 &amp; Player 4</span>
+      <span class="r-outcome" id="teamBOutcomeTag">Side Out (0 - 0 - 1)</span>
+    </button>
+  </div>
+
+  <!-- Pre-Serve & Match Controls -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Match Controls &amp; Audio</h3>
+      <button type="button" class="btn btn-sm" id="undoRallyBtn">Undo Last Rally</button>
+    </div>
+
+    <div class="controls-bar" style="margin-bottom:10px;align-items:center;">
+      <div class="segmented" id="scoringRuleSelector">
+        <button type="button" data-rule="sideout" class="active">Side-Out Scoring</button>
+        <button type="button" data-rule="rally">Rally Scoring</button>
+      </div>
+      <button type="button" class="btn btn-sm" id="swapFirstServerBtn">Switch Serving Team</button>
+      <button type="button" class="btn btn-sm" id="swapPartnersBtn">Swap Partner Sides</button>
+      <button type="button" class="btn btn-danger btn-sm" id="restartLiveMatchBtn">Restart Match</button>
+    </div>
+
+    <!-- Phone Voice Picker & Audio Options -->
+    <div class="voice-panel">
+      <div class="voice-row">
+        <button type="button" class="btn btn-sm btn-primary" id="toggleVoiceBtn">Voice Callouts: ON</button>
+        <button type="button" class="btn btn-sm btn-primary" id="toggleChimeBtn">Referee Chime: ON</button>
+        <button type="button" class="btn btn-sm" id="refreshVoicesBtn">Refresh Voices</button>
+        <button type="button" class="btn btn-sm btn-accent" id="testVoiceBtn">Test Voice</button>
+      </div>
+      <div class="voice-row">
+        <select id="voiceSelect" class="voice-select" aria-label="Select Phone Voice">
+          <option value="">Scanning phone voices...</option>
+        </select>
+        <select id="rateSelect" class="voice-select" style="max-width:155px;" aria-label="Speech Rate">
+          <option value="0.9">0.9x Clear</option>
+          <option value="1.0" selected>1.0x Normal</option>
+          <option value="1.15">1.15x Fast</option>
+        </select>
+      </div>
+      <div class="voice-row">
+        <span class="status-pill" id="voiceStatusPill">Checking device voices...</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  const STORAGE_KEY = "pb_rr_tracker_v5";
+
+  /*
+   * Verified Single-Court Round-Robin Schedules (0-indexed player IDs):
+   * - 4 players: 3 rounds, every player plays 3 games (0 byes) and partners with all 3 others once.
+   * - 5 players: 5 rounds, every player plays 4 games (1 bye) and partners with all 4 others once.
+   * - 6 players (6-game): 6 rounds, every player plays 4 games (2 byes).
+   * - 6 players (8-game): 8 rounds, every player plays 5 or 6 games (ranked by Win % & Avg Pts).
+   * - 7 players: 7 rounds, every player plays 4 games (3 byes) with 4 distinct partners.
+   * - 8 players: 8 rounds, every player plays 4 games (4 byes) with 4 distinct partners.
+   */
+  const FORMAT_CONFIGS = {
+    "4_3game": {
+      playerCount: 4,
+      label: "3-Game All Partners (3 each, 0 byes)",
+      heading: "Match Schedule (4 Players — 3 Games)",
+      equalGames: true,
+      games: [
+        { id: 1, teamA: [0, 1], teamB: [2, 3], sit: [] },
+        { id: 2, teamA: [0, 2], teamB: [1, 3], sit: [] },
+        { id: 3, teamA: [0, 3], teamB: [1, 2], sit: [] }
+      ]
+    },
+    "5_5game": {
+      playerCount: 5,
+      label: "5-Game All Partners (4 each, 1 bye)",
+      heading: "Match Schedule (5 Players — 5 Games)",
+      equalGames: true,
+      games: [
+        { id: 1, teamA: [0, 1], teamB: [2, 3], sit: [4] },
+        { id: 2, teamA: [0, 2], teamB: [3, 4], sit: [1] },
+        { id: 3, teamA: [0, 3], teamB: [1, 4], sit: [2] },
+        { id: 4, teamA: [0, 4], teamB: [1, 2], sit: [3] },
+        { id: 5, teamA: [1, 3], teamB: [2, 4], sit: [0] }
+      ]
+    },
+    "6_6game": {
+      playerCount: 6,
+      label: "6-Game Balanced (4 each, 2 byes)",
+      heading: "Match Schedule (6 Players — 6-Game Balanced)",
+      equalGames: true,
+      games: [
+        { id: 1, teamA: [0, 1], teamB: [2, 3], sit: [4, 5] },
+        { id: 2, teamA: [0, 4], teamB: [2, 5], sit: [1, 3] },
+        { id: 3, teamA: [1, 5], teamB: [3, 4], sit: [0, 2] },
+        { id: 4, teamA: [0, 2], teamB: [4, 5], sit: [1, 3] },
+        { id: 5, teamA: [0, 3], teamB: [1, 4], sit: [2, 5] },
+        { id: 6, teamA: [1, 2], teamB: [3, 5], sit: [0, 4] }
+      ]
+    },
+    "6_8game": {
+      playerCount: 6,
+      label: "8-Game Extended (15 pairs)",
+      heading: "Match Schedule (6 Players — 8-Game Extended)",
+      equalGames: false,
+      games: [
+        { id: 1, teamA: [0, 1], teamB: [2, 3], sit: [4, 5] },
+        { id: 2, teamA: [0, 2], teamB: [4, 5], sit: [1, 3] },
+        { id: 3, teamA: [1, 4], teamB: [3, 5], sit: [0, 2] },
+        { id: 4, teamA: [0, 3], teamB: [1, 5], sit: [2, 4] },
+        { id: 5, teamA: [0, 4], teamB: [2, 5], sit: [1, 3] },
+        { id: 6, teamA: [1, 2], teamB: [3, 4], sit: [0, 5] },
+        { id: 7, teamA: [0, 5], teamB: [1, 3], sit: [2, 4] },
+        { id: 8, teamA: [2, 4], teamB: [0, 1], sit: [3, 5] }
+      ]
+    },
+    "7_7game": {
+      playerCount: 7,
+      label: "7-Game Balanced (4 each, 3 byes)",
+      heading: "Match Schedule (7 Players — 7 Games)",
+      equalGames: true,
+      games: [
+        { id: 1, teamA: [0, 1], teamB: [2, 4], sit: [3, 5, 6] },
+        { id: 2, teamA: [1, 2], teamB: [3, 5], sit: [0, 4, 6] },
+        { id: 3, teamA: [2, 3], teamB: [4, 6], sit: [0, 1, 5] },
+        { id: 4, teamA: [3, 4], teamB: [5, 0], sit: [1, 2, 6] },
+        { id: 5, teamA: [4, 5], teamB: [6, 1], sit: [0, 2, 3] },
+        { id: 6, teamA: [5, 6], teamB: [0, 2], sit: [1, 3, 4] },
+        { id: 7, teamA: [6, 0], teamB: [1, 3], sit: [2, 4, 5] }
+      ]
+    },
+    "8_8game": {
+      playerCount: 8,
+      label: "8-Game Balanced (4 each, 4 byes)",
+      heading: "Match Schedule (8 Players — 8 Games)",
+      equalGames: true,
+      games: [
+        { id: 1, teamA: [0, 1], teamB: [2, 3], sit: [4, 5, 6, 7] },
+        { id: 2, teamA: [4, 5], teamB: [6, 7], sit: [0, 1, 2, 3] },
+        { id: 3, teamA: [0, 2], teamB: [4, 6], sit: [1, 3, 5, 7] },
+        { id: 4, teamA: [1, 3], teamB: [5, 7], sit: [0, 2, 4, 6] },
+        { id: 5, teamA: [0, 4], teamB: [1, 5], sit: [2, 3, 6, 7] },
+        { id: 6, teamA: [2, 6], teamB: [3, 7], sit: [0, 1, 4, 5] },
+        { id: 7, teamA: [0, 7], teamB: [2, 5], sit: [1, 3, 4, 6] },
+        { id: 8, teamA: [1, 6], teamB: [3, 4], sit: [0, 2, 5, 7] }
+      ]
+    }
+  };
+
+  const DEFAULT_FORMAT_BY_COUNT = {
+    4: "4_3game",
+    5: "5_5game",
+    6: "6_6game",
+    7: "7_7game",
+    8: "8_8game"
+  };
+
+  function makeEmptyScores() {
+    const out = {};
+    Object.keys(FORMAT_CONFIGS).forEach(key => {
+      out[key] = Array(FORMAT_CONFIGS[key].games.length).fill(null).map(() => ({ a: 0, b: 0 }));
+    });
+    return out;
+  }
+
+  let state = {
+    playerCount: 6,
+    format: "6_6game",
+    target: 11,
+    savedPlayers: [],
+    players: [
+      "Player 1", "Player 2", "Player 3", "Player 4",
+      "Player 5", "Player 6", "Player 7", "Player 8"
+    ],
+    scores: makeEmptyScores(),
+    audio: {
+      voiceEnabled: true,
+      chimeEnabled: true,
+      selectedVoiceURI: "",
+      rate: 1.0
+    }
+  };
+
+  let clubDrawerOpen = false;
+  let inlineAddSlotIdx = null;
+  let liveMatch = null;
+  let availableVoices = [];
+  let activeUtterance = null;
+  let audioCtx = null;
+
+  function isGenericPlaceholder(name) {
+    return /^Player\s+\d+$/i.test(String(name || "").trim());
+  }
+
+  function addNameToSavedRoster(rawName) {
+    const clean = String(rawName || "").trim();
+    if (!clean || isGenericPlaceholder(clean)) return false;
+    const exists = state.savedPlayers.some(n => n.toLowerCase() === clean.toLowerCase());
+    if (!exists) {
+      state.savedPlayers.push(clean);
+      state.savedPlayers.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+      return true;
+    }
+    return false;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem("pb_rr_tracker_v4")
+        || localStorage.getItem("pb_6p_tracker_v3");
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.savedPlayers)) {
+        parsed.savedPlayers.forEach(n => addNameToSavedRoster(n));
+      }
+      if (parsed && Array.isArray(parsed.players)) {
+        for (let i = 0; i < Math.min(8, parsed.players.length); i++) {
+          if (parsed.players[i]) {
+            state.players[i] = String(parsed.players[i]);
+            addNameToSavedRoster(state.players[i]);
+          }
+        }
+      }
+      if (parsed && [4, 5, 6, 7, 8].includes(Number(parsed.playerCount))) {
+        state.playerCount = Number(parsed.playerCount);
+      }
+      if (parsed && parsed.format) {
+        const legacyMap = { "6game": "6_6game", "8game": "6_8game" };
+        const mappedFmt = legacyMap[parsed.format] || parsed.format;
+        if (FORMAT_CONFIGS[mappedFmt]) {
+          state.format = mappedFmt;
+          state.playerCount = FORMAT_CONFIGS[mappedFmt].playerCount;
+        }
+      }
+      if (parsed && [11, 15, 21].includes(Number(parsed.target))) {
+        state.target = Number(parsed.target);
+      }
+      if (parsed && parsed.scores) {
+        const legacyMap = { "6game": "6_6game", "8game": "6_8game" };
+        Object.keys(parsed.scores).forEach(rawKey => {
+          const targetKey = legacyMap[rawKey] || rawKey;
+          if (FORMAT_CONFIGS[targetKey] && Array.isArray(parsed.scores[rawKey]) &&
+              parsed.scores[rawKey].length === FORMAT_CONFIGS[targetKey].games.length) {
+            state.scores[targetKey] = parsed.scores[rawKey].map(s => ({
+              a: Math.max(0, parseInt(s.a, 10) || 0),
+              b: Math.max(0, parseInt(s.b, 10) || 0)
+            }));
+          }
+        });
+      }
+      if (parsed && parsed.audio) {
+        state.audio = Object.assign(state.audio, parsed.audio);
+      }
+    } catch (e) {}
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function getActiveConfig() {
+    return FORMAT_CONFIGS[state.format] || FORMAT_CONFIGS[DEFAULT_FORMAT_BY_COUNT[state.playerCount]];
+  }
+
+  function isMatchComplete(scoreA, scoreB, target) {
+    const maxS = Math.max(scoreA, scoreB);
+    const diff = Math.abs(scoreA - scoreB);
+    return maxS >= target && diff >= 2;
+  }
+
+  /* ================= AUDIO & PHONE VOICE ENGINE ================= */
+  function ensureAudioContext() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function playChime(type) {
+    if (!state.audio.chimeEnabled) return;
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = type === "win" ? [523.25, 659.25, 783.99, 1046.5]
+                : type === "sideout" ? [440, 349.23]
+                : [587.33, 783.99];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.09 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.09);
+      osc.stop(now + idx * 0.09 + 0.24);
+    });
+  }
+
+  function playSynthFallback(text) {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const syllables = Math.min(6, Math.max(2, text.split(/[\s,-]+/).filter(Boolean).length));
+    for (let i = 0; i < syllables; i++) {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(145 + (i % 2) * 18, now + i * 0.16);
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(750 + (i % 3) * 260, now + i * 0.16);
+      filter.Q.value = 4.5;
+      gain.gain.setValueAtTime(0.001, now + i * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + i * 0.16 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.13);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.16);
+      osc.stop(now + i * 0.16 + 0.14);
+    }
+  }
+
+  function scanVoices() {
+    const select = document.getElementById("voiceSelect");
+    const pill = document.getElementById("voiceStatusPill");
+    if (!("speechSynthesis" in window)) {
+      availableVoices = [];
+      select.innerHTML = '<option value="">Web Speech API not supported</option>';
+      pill.textContent = "Speech API unavailable — using Web Audio fallback";
+      pill.className = "status-pill warn";
+      return;
+    }
+    const rawVoices = window.speechSynthesis.getVoices() || [];
+    const sorted = [...rawVoices].sort((a, b) => {
+      const aEn = (a.lang || "").toLowerCase().startsWith("en") ? 0 : 1;
+      const bEn = (b.lang || "").toLowerCase().startsWith("en") ? 0 : 1;
+      if (aEn !== bEn) return aEn - bEn;
+      return (a.name || "").localeCompare(b.name || "");
+    });
+    availableVoices = sorted;
+
+    if (sorted.length === 0) {
+      select.innerHTML = '<option value="">No phone voices exposed in this frame</option>';
+      pill.textContent = "No device voices detected — using built-in synth fallback";
+      pill.className = "status-pill warn";
+      return;
+    }
+
+    select.innerHTML = "";
+    sorted.forEach(v => {
+      const opt = document.createElement("option");
+      opt.value = v.voiceURI;
+      opt.textContent = `${v.name} (${v.lang})`;
+      select.appendChild(opt);
+    });
+
+    if (state.audio.selectedVoiceURI && sorted.some(v => v.voiceURI === state.audio.selectedVoiceURI)) {
+      select.value = state.audio.selectedVoiceURI;
+    } else {
+      const preferred = sorted.find(v => /en[-_](AU|GB|US)/i.test(v.lang)) || sorted[0];
+      if (preferred) {
+        state.audio.selectedVoiceURI = preferred.voiceURI;
+        select.value = preferred.voiceURI;
+      }
+    }
+
+    const activeObj = sorted.find(v => v.voiceURI === select.value);
+    pill.textContent = activeObj
+      ? `Phone Voice Ready: ${activeObj.name} (${activeObj.lang})`
+      : `${sorted.length} device voices available`;
+    pill.className = "status-pill";
+  }
+
+  function speakCallout(text) {
+    const pill = document.getElementById("lastCalloutPill");
+    if (pill) pill.textContent = `Callout: "${text}"`;
+    if (!state.audio.voiceEnabled) return;
+
+    if (!("speechSynthesis" in window) || availableVoices.length === 0) {
+      playSynthFallback(text);
+      return;
+    }
+
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const chosen = availableVoices.find(v => v.voiceURI === state.audio.selectedVoiceURI);
+      if (chosen) {
+        utter.voice = chosen;
+        utter.lang = chosen.lang;
+      }
+      utter.rate = Number(state.audio.rate) || 1.0;
+      utter.pitch = 1.0;
+      utter.volume = 1.0;
+
+      let started = false;
+      utter.onstart = () => { started = true; };
+      utter.onerror = () => { if (!started) playSynthFallback(text); };
+
+      activeUtterance = utter;
+      window.speechSynthesis.speak(utter);
+
+      setTimeout(() => {
+        if (!started && !window.speechSynthesis.speaking) {
+          playSynthFallback(text);
+        }
+      }, 650);
+    } catch (e) {
+      playSynthFallback(text);
+    }
+  }
+
+  /* ================= CLUB ROSTER & LINEUP RENDERING ================= */
+  function renderClubDrawer() {
+    const count = state.savedPlayers.length;
+    document.getElementById("savedCountLabel").textContent =
+      count === 1 ? "1 saved player" : `${count} saved players`;
+
+    const drawer = document.getElementById("clubRosterDrawer");
+    drawer.classList.toggle("hidden", !clubDrawerOpen);
+    document.getElementById("toggleClubDrawerBtn").textContent =
+      clubDrawerOpen ? "Hide Club Roster" : "Manage Club Roster";
+
+    const chipsContainer = document.getElementById("clubChipsContainer");
+    if (count === 0) {
+      chipsContainer.innerHTML = `<span style="font-size:0.82rem;color:var(--muted);">No saved players yet. Type a name above or pick "+ Add / Type New Name..." in any dropdown below.</span>`;
+      return;
+    }
+
+    const activeLower = new Set(
+      state.players.slice(0, state.playerCount).map(n => n.toLowerCase())
+    );
+
+    chipsContainer.innerHTML = state.savedPlayers.map((name, idx) => {
+      const inLineup = activeLower.has(name.toLowerCase());
+      return `
+        <span class="club-chip ${inLineup ? "in-session" : ""}">
+          <span>${escapeHtml(name)}</span>
+          <button type="button" data-remove-saved="${idx}" title="Remove ${escapeHtml(name)} from saved list" aria-label="Remove ${escapeHtml(name)}">&times;</button>
+        </span>
+      `;
+    }).join("");
+  }
+
+  function renderRosterSlots() {
+    document.getElementById("rosterHeading").textContent = `Today's Lineup (1–${state.playerCount})`;
+    const rosterGrid = document.getElementById("rosterGrid");
+    rosterGrid.innerHTML = "";
+
+    // Detect duplicate active names
+    const activeNames = state.players.slice(0, state.playerCount);
+    const counts = {};
+    activeNames.forEach(n => {
+      const key = n.trim().toLowerCase();
+      counts[key] = (counts[key] || 0) + 1;
+    });
+
+    const dupList = [];
+    Object.keys(counts).forEach(k => {
+      if (counts[k] > 1) {
+        const display = activeNames.find(n => n.trim().toLowerCase() === k);
+        if (display) dupList.push(display);
+      }
+    });
+
+    const dupBanner = document.getElementById("duplicateWarning");
+    if (dupList.length > 0) {
+      dupBanner.textContent = `Heads up: ${dupList.join(", ")} is selected in more than one slot today.`;
+      dupBanner.classList.remove("hidden");
+    } else {
+      dupBanner.classList.add("hidden");
+    }
+
+    for (let idx = 0; idx < state.playerCount; idx++) {
+      const currentName = state.players[idx] || `Player ${idx + 1}`;
+      const isDup = counts[currentName.trim().toLowerCase()] > 1;
+      const isInlineAdding = (inlineAddSlotIdx === idx);
+
+      // Build dropdown options: Default placeholder + Saved Club Roster + current name (if custom) + Add New option
+      const optionsHtml = [];
+      const placeholderLabel = `Player ${idx + 1}`;
+      optionsHtml.push(
+        `<option value="${escapeHtml(placeholderLabel)}" ${currentName === placeholderLabel ? "selected" : ""}>-- ${placeholderLabel} (Empty) --</option>`
+      );
+
+      let foundInSaved = false;
+      state.savedPlayers.forEach(savedName => {
+        const isSel = !isInlineAdding && (savedName.toLowerCase() === currentName.toLowerCase());
+        if (isSel) foundInSaved = true;
+        optionsHtml.push(
+          `<option value="${escapeHtml(savedName)}" ${isSel ? "selected" : ""}>${escapeHtml(savedName)}</option>`
+        );
+      });
+
+      if (!foundInSaved && !isGenericPlaceholder(currentName)) {
+        optionsHtml.push(
+          `<option value="${escapeHtml(currentName)}" ${!isInlineAdding ? "selected" : ""}>${escapeHtml(currentName)}</option>`
+        );
+      }
+
+      optionsHtml.push(
+        `<option value="__ADD_NEW__" ${isInlineAdding ? "selected" : ""}>+ Add / Type New Name...</option>`
+      );
+
+      const card = document.createElement("div");
+      card.className = "player-slot-card" + (isDup ? " duplicate" : "");
+      card.innerHTML = `
+        <div class="player-slot-main">
+          <span class="player-badge">${idx + 1}</span>
+          <select class="player-select" data-slot-select="${idx}" aria-label="Select player for position ${idx + 1}">
+            ${optionsHtml.join("")}
+          </select>
+        </div>
+        ${isInlineAdding ? `
+          <div class="custom-inline-row">
+            <input type="text" class="custom-inline-input" data-inline-input="${idx}" placeholder="Type name & press Save..." maxlength="26" />
+            <button type="button" class="btn btn-primary btn-sm" data-inline-save="${idx}">Save</button>
+            <button type="button" class="btn btn-sm" data-inline-cancel="${idx}">Cancel</button>
+          </div>
+        ` : ""}
+      `;
+      rosterGrid.appendChild(card);
+    }
+
+    if (inlineAddSlotIdx !== null) {
+      const inp = rosterGrid.querySelector(`input[data-inline-input="${inlineAddSlotIdx}"]`);
+      if (inp) inp.focus();
+    }
+  }
+
+  /* ================= DASHBOARD RENDERING ================= */
+  function renderDashboard() {
+    const cfg = getActiveConfig();
+
+    document.getElementById("appBannerTitle").textContent =
+      `${state.playerCount}-Player Pickleball Round Robin & Live Scorekeeper`;
+
+    document.querySelectorAll("#playerCountSelector button").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.count) === state.playerCount);
+    });
+
+    const formatSelector = document.getElementById("formatSelector");
+    formatSelector.innerHTML = "";
+    Object.keys(FORMAT_CONFIGS).forEach(key => {
+      if (FORMAT_CONFIGS[key].playerCount !== state.playerCount) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.format = key;
+      btn.textContent = FORMAT_CONFIGS[key].label;
+      btn.classList.toggle("active", key === state.format);
+      formatSelector.appendChild(btn);
+    });
+
+    document.querySelectorAll("#targetSelector button").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.target) === state.target);
+    });
+
+    renderClubDrawer();
+    renderRosterSlots();
+
+    // Schedule
+    const games = cfg.games;
+    const currentScores = state.scores[state.format];
+    document.getElementById("scheduleHeading").textContent = cfg.heading;
+
+    const matchesGrid = document.getElementById("matchesGrid");
+    matchesGrid.innerHTML = "";
+
+    games.forEach((g, idx) => {
+      const sc = currentScores[idx];
+      const complete = isMatchComplete(sc.a, sc.b, state.target);
+      const aWon = complete && sc.a > sc.b;
+      const bWon = complete && sc.b > sc.a;
+
+      const pA1 = state.players[g.teamA[0]];
+      const pA2 = state.players[g.teamA[1]];
+      const pB1 = state.players[g.teamB[0]];
+      const pB2 = state.players[g.teamB[1]];
+      const hasByes = g.sit && g.sit.length > 0;
+      const sitHtml = hasByes
+        ? `<span class="sit-badge">Sitting: ${escapeHtml(g.sit.map(i => state.players[i]).join(", "))}</span>`
+        : `<span class="sit-badge all-playing">All ${state.playerCount} Playing</span>`;
+
+      const card = document.createElement("div");
+      card.className = "match-card" + (complete ? " completed" : "");
+      card.innerHTML = `
+        <div class="match-top">
+          <span class="game-tag">Game ${g.id} ${complete ? "• Final" : ""}</span>
+          ${sitHtml}
+        </div>
+        <div class="team-row ${aWon ? "winner" : ""}">
+          <div class="team-names">
+            <div>${escapeHtml(pA1)} &amp; ${escapeHtml(pA2)}</div>
+            <div class="team-sub">Team A (${g.teamA[0] + 1} &amp; ${g.teamA[1] + 1})</div>
+          </div>
+          <div class="score-stepper">
+            <button type="button" class="step-btn" data-action="dec" data-game="${idx}" data-team="a">−</button>
+            <input type="number" min="0" max="99" class="score-box" value="${sc.a}" data-score-input="1" data-game="${idx}" data-team="a" />
+            <button type="button" class="step-btn plus" data-action="inc" data-game="${idx}" data-team="a">+</button>
+          </div>
+        </div>
+        <div class="team-row ${bWon ? "winner" : ""}">
+          <div class="team-names">
+            <div>${escapeHtml(pB1)} &amp; ${escapeHtml(pB2)}</div>
+            <div class="team-sub">Team B (${g.teamB[0] + 1} &amp; ${g.teamB[1] + 1})</div>
+          </div>
+          <div class="score-stepper">
+            <button type="button" class="step-btn" data-action="dec" data-game="${idx}" data-team="b">−</button>
+            <input type="number" min="0" max="99" class="score-box" value="${sc.b}" data-score-input="1" data-game="${idx}" data-team="b" />
+            <button type="button" class="step-btn plus" data-action="inc" data-game="${idx}" data-team="b">+</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-accent" data-action="live" data-game="${idx}">
+          Open Live Doubles Scorekeeper
+        </button>
+      `;
+      matchesGrid.appendChild(card);
+    });
+
+    renderStandings();
+  }
+
+  function renderStandings() {
+    const cfg = getActiveConfig();
+    const games = cfg.games;
+    const currentScores = state.scores[state.format];
+    const stats = [];
+    for (let idx = 0; idx < state.playerCount; idx++) {
+      stats.push({
+        idx,
+        name: state.players[idx] || `Player ${idx + 1}`,
+        played: 0,
+        wins: 0,
+        ptsFor: 0,
+        ptsAgainst: 0
+      });
+    }
+
+    games.forEach((g, idx) => {
+      const sc = currentScores[idx];
+      if (sc.a === 0 && sc.b === 0) return;
+      const complete = isMatchComplete(sc.a, sc.b, state.target);
+      g.teamA.forEach(p => {
+        if (!stats[p]) return;
+        stats[p].played += 1;
+        stats[p].ptsFor += sc.a;
+        stats[p].ptsAgainst += sc.b;
+        if (complete && sc.a > sc.b) stats[p].wins += 1;
+      });
+      g.teamB.forEach(p => {
+        if (!stats[p]) return;
+        stats[p].played += 1;
+        stats[p].ptsFor += sc.b;
+        stats[p].ptsAgainst += sc.a;
+        if (complete && sc.b > sc.a) stats[p].wins += 1;
+      });
+    });
+
+    stats.forEach(s => {
+      s.diff = s.ptsFor - s.ptsAgainst;
+      s.winPct = s.played > 0 ? (s.wins / s.played) * 100 : 0;
+      s.avgPts = s.played > 0 ? s.ptsFor / s.played : 0;
+    });
+
+    if (cfg.equalGames) {
+      stats.sort((a, b) => (b.wins - a.wins) || (b.diff - a.diff) || (b.ptsFor - a.ptsFor));
+      document.getElementById("rankingCriteriaText").textContent = "Ranked by Wins, then Point Differential (+/-)";
+      document.getElementById("standingsHead").innerHTML = `
+        <tr>
+          <th>#</th><th>Player</th><th class="num">GP</th><th class="num">Wins</th>
+          <th class="num">Pts For</th><th class="num">Pts Agst</th><th class="num">+/-</th>
+        </tr>`;
+      document.getElementById("standingsBody").innerHTML = stats.map((s, r) => `
+        <tr class="${r === 0 && s.played > 0 ? "rank-1" : ""}">
+          <td>${r + 1}</td>
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td class="num">${s.played}</td>
+          <td class="num">${s.wins}</td>
+          <td class="num">${s.ptsFor}</td>
+          <td class="num">${s.ptsAgainst}</td>
+          <td class="num">${s.diff > 0 ? "+" + s.diff : s.diff}</td>
+        </tr>`).join("");
+    } else {
+      stats.sort((a, b) => (b.winPct - a.winPct) || (b.avgPts - a.avgPts) || (b.diff - a.diff));
+      document.getElementById("rankingCriteriaText").textContent = "Ranked by Win %, then Avg Points/Game";
+      document.getElementById("standingsHead").innerHTML = `
+        <tr>
+          <th>#</th><th>Player</th><th class="num">GP</th><th class="num">Wins</th>
+          <th class="num">Win %</th><th class="num">Avg Pts</th><th class="num">+/-</th>
+        </tr>`;
+      document.getElementById("standingsBody").innerHTML = stats.map((s, r) => `
+        <tr class="${r === 0 && s.played > 0 ? "rank-1" : ""}">
+          <td>${r + 1}</td>
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td class="num">${s.played}</td>
+          <td class="num">${s.wins}</td>
+          <td class="num">${s.winPct.toFixed(0)}%</td>
+          <td class="num">${s.avgPts.toFixed(1)}</td>
+          <td class="num">${s.diff > 0 ? "+" + s.diff : s.diff}</td>
+        </tr>`).join("");
+    }
+  }
+
+  /* ================= LIVE DOUBLES MATCH ENGINE ================= */
+  function openLiveMatch(gameIdx) {
+    ensureAudioContext();
+    const cfg = getActiveConfig();
+    const g = cfg.games[gameIdx];
+    const existing = state.scores[state.format][gameIdx];
+    const startFresh = existing.a === 0 && existing.b === 0;
+
+    // Remember active players automatically when a match is played
+    for (let i = 0; i < state.playerCount; i++) {
+      addNameToSavedRoster(state.players[i]);
+    }
+    saveState();
+
+    liveMatch = {
+      gameIdx,
+      gameId: g.id,
+      sit: g.sit || [],
+      rule: "sideout",
+      scoreA: startFresh ? 0 : existing.a,
+      scoreB: startFresh ? 0 : existing.b,
+      servingTeam: "A",
+      serverNum: 2,
+      serverSide: "Right", // Start of game and every side-out ALWAYS serves from the Right (Even) court
+      posA: { right: g.teamA[0], left: g.teamA[1] },
+      posB: { right: g.teamB[0], left: g.teamB[1] },
+      history: []
+    };
+
+    document.getElementById("dashboardView").classList.add("hidden");
+    document.getElementById("liveMatchView").classList.remove("hidden");
+    window.scrollTo(0, 0);
+    scanVoices();
+    renderLiveMatch();
+    speakCallout(formatCalloutSpeech(liveMatch));
+  }
+
+  function closeLiveMatch(saveToSchedule) {
+    if (liveMatch && saveToSchedule) {
+      state.scores[state.format][liveMatch.gameIdx] = {
+        a: liveMatch.scoreA,
+        b: liveMatch.scoreB
+      };
+      saveState();
+    }
+    liveMatch = null;
+    document.getElementById("liveMatchView").classList.add("hidden");
+    document.getElementById("dashboardView").classList.remove("hidden");
+    window.scrollTo(0, 0);
+    renderDashboard();
+  }
+
+  function cloneLiveSnapshot(m) {
+    return {
+      rule: m.rule,
+      scoreA: m.scoreA,
+      scoreB: m.scoreB,
+      servingTeam: m.servingTeam,
+      serverNum: m.serverNum,
+      serverSide: m.serverSide,
+      posA: { ...m.posA },
+      posB: { ...m.posB }
+    };
+  }
+
+  function formatCalloutDigits(m) {
+    if (m.rule === "rally") {
+      return `${m.scoreA} - ${m.scoreB}`;
+    }
+    const srvScore = m.servingTeam === "A" ? m.scoreA : m.scoreB;
+    const rcvScore = m.servingTeam === "A" ? m.scoreB : m.scoreA;
+    return `${srvScore} - ${rcvScore} - ${m.serverNum}`;
+  }
+
+  function formatCalloutSpeech(m, prefix = "") {
+    const complete = isMatchComplete(m.scoreA, m.scoreB, state.target);
+    if (complete) {
+      const winTeam = m.scoreA > m.scoreB ? "Team A" : "Team B";
+      return `${winTeam} wins, ${m.scoreA} to ${m.scoreB}`;
+    }
+    if (m.rule === "rally") {
+      return `${prefix}${m.scoreA}, ${m.scoreB}`;
+    }
+    const srvScore = m.servingTeam === "A" ? m.scoreA : m.scoreB;
+    const rcvScore = m.servingTeam === "A" ? m.scoreB : m.scoreA;
+    return `${prefix}${srvScore}, ${rcvScore}, ${m.serverNum}`;
+  }
+
+  function handleRallyWin(winningTeam) {
+    if (!liveMatch) return;
+    ensureAudioContext();
+    if (isMatchComplete(liveMatch.scoreA, liveMatch.scoreB, state.target)) return;
+
+    liveMatch.history.push(cloneLiveSnapshot(liveMatch));
+    let eventPrefix = "";
+    let chimeType = "point";
+
+    if (liveMatch.rule === "rally") {
+      if (winningTeam === "A") {
+        if (liveMatch.servingTeam !== "A") {
+          liveMatch.servingTeam = "A";
+          liveMatch.serverSide = "Right";
+          eventPrefix = "Side out. ";
+          chimeType = "sideout";
+        } else {
+          const tmp = liveMatch.posA.right;
+          liveMatch.posA.right = liveMatch.posA.left;
+          liveMatch.posA.left = tmp;
+          liveMatch.serverSide = liveMatch.serverSide === "Right" ? "Left" : "Right";
+        }
+        liveMatch.scoreA += 1;
+      } else {
+        if (liveMatch.servingTeam !== "B") {
+          liveMatch.servingTeam = "B";
+          liveMatch.serverSide = "Right";
+          eventPrefix = "Side out. ";
+          chimeType = "sideout";
+        } else {
+          const tmp = liveMatch.posB.right;
+          liveMatch.posB.right = liveMatch.posB.left;
+          liveMatch.posB.left = tmp;
+          liveMatch.serverSide = liveMatch.serverSide === "Right" ? "Left" : "Right";
+        }
+        liveMatch.scoreB += 1;
+      }
+    } else {
+      // Official Traditional Side-Out Doubles Rules
+      if (winningTeam === liveMatch.servingTeam) {
+        if (winningTeam === "A") {
+          liveMatch.scoreA += 1;
+          const tmp = liveMatch.posA.right;
+          liveMatch.posA.right = liveMatch.posA.left;
+          liveMatch.posA.left = tmp;
+        } else {
+          liveMatch.scoreB += 1;
+          const tmp = liveMatch.posB.right;
+          liveMatch.posB.right = liveMatch.posB.left;
+          liveMatch.posB.left = tmp;
+        }
+        liveMatch.serverSide = liveMatch.serverSide === "Right" ? "Left" : "Right";
+      } else {
+        if (liveMatch.serverNum === 1) {
+          liveMatch.serverNum = 2;
+          liveMatch.serverSide = liveMatch.serverSide === "Right" ? "Left" : "Right";
+          eventPrefix = "Second server. ";
+        } else {
+          liveMatch.servingTeam = liveMatch.servingTeam === "A" ? "B" : "A";
+          liveMatch.serverNum = 1;
+          liveMatch.serverSide = "Right";
+          eventPrefix = "Side out. ";
+          chimeType = "sideout";
+        }
+      }
+    }
+
+    if (isMatchComplete(liveMatch.scoreA, liveMatch.scoreB, state.target)) {
+      chimeType = "win";
+    }
+
+    renderLiveMatch();
+    playChime(chimeType);
+    speakCallout(formatCalloutSpeech(liveMatch, eventPrefix));
+  }
+
+  function renderLiveMatch() {
+    if (!liveMatch) return;
+    const m = liveMatch;
+    document.getElementById("liveGameTitle").textContent = `Game ${m.gameId} — Live Doubles Scorekeeper`;
+    document.getElementById("liveRestingText").textContent = (m.sit && m.sit.length > 0)
+      ? `Sitting out: ${m.sit.map(i => state.players[i]).join(", ")}`
+      : `All ${state.playerCount} players on court`;
+
+    document.querySelectorAll("#scoringRuleSelector button").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.rule === m.rule);
+    });
+
+    document.getElementById("toggleVoiceBtn").textContent = `Voice Callouts: ${state.audio.voiceEnabled ? "ON" : "OFF"}`;
+    document.getElementById("toggleChimeBtn").textContent = `Referee Chime: ${state.audio.chimeEnabled ? "ON" : "OFF"}`;
+    document.getElementById("rateSelect").value = String(state.audio.rate);
+
+    document.getElementById("scoringModeLabel").textContent = m.rule === "rally"
+      ? "Rally Scoring (Team A – Team B)"
+      : "Official Doubles Callout (Serving – Receiving – Server)";
+    document.getElementById("calloutDigits").textContent = formatCalloutDigits(m);
+
+    // Court Names & Active Server/Receiver
+    document.getElementById("nameA_Right").textContent = state.players[m.posA.right];
+    document.getElementById("nameA_Left").textContent = state.players[m.posA.left];
+    document.getElementById("nameB_Right").textContent = state.players[m.posB.right];
+    document.getElementById("nameB_Left").textContent = state.players[m.posB.left];
+
+    ["boxA_Right", "boxA_Left", "boxB_Right", "boxB_Left"].forEach(id => {
+      document.getElementById(id).classList.remove("active-server", "active-receiver");
+    });
+    ["badgeA_Right", "badgeA_Left", "badgeB_Right", "badgeB_Left"].forEach(id => {
+      document.getElementById(id).classList.add("hidden");
+    });
+
+    const courtSideKey = m.serverSide || "Right";
+    const isEvenCourt = (courtSideKey === "Right");
+
+    const srvBoxId = `box${m.servingTeam}_${courtSideKey}`;
+    const srvBadgeId = `badge${m.servingTeam}_${courtSideKey}`;
+    const rcvTeam = m.servingTeam === "A" ? "B" : "A";
+    const rcvBoxId = `box${rcvTeam}_${courtSideKey}`;
+    const rcvBadgeId = `badge${rcvTeam}_${courtSideKey}`;
+
+    document.getElementById(srvBoxId).classList.add("active-server");
+    const srvBadge = document.getElementById(srvBadgeId);
+    srvBadge.textContent = m.rule === "rally" ? "Server" : `Server ${m.serverNum}`;
+    srvBadge.className = "role-badge badge-srv";
+
+    document.getElementById(rcvBoxId).classList.add("active-receiver");
+    const rcvBadge = document.getElementById(rcvBadgeId);
+    rcvBadge.textContent = "Receiver";
+    rcvBadge.className = "role-badge badge-rcv";
+
+    const activeServerPlayerIdx = m.servingTeam === "A"
+      ? (isEvenCourt ? m.posA.right : m.posA.left)
+      : (isEvenCourt ? m.posB.right : m.posB.left);
+    const activeServerName = state.players[activeServerPlayerIdx];
+
+    document.getElementById("serverStatusText").textContent =
+      `Team ${m.servingTeam} Serving: ${activeServerName} (${courtSideKey} / ${isEvenCourt ? "Even" : "Odd"} Court)`;
+
+    // Rally button previews
+    document.getElementById("teamABtnNames").textContent = `${state.players[m.posA.right]} & ${state.players[m.posA.left]}`;
+    document.getElementById("teamBBtnNames").textContent = `${state.players[m.posB.right]} & ${state.players[m.posB.left]}`;
+
+    if (m.rule === "rally") {
+      document.getElementById("teamAOutcomeTag").textContent = `+1 Point (${m.scoreA + 1} - ${m.scoreB})`;
+      document.getElementById("teamBOutcomeTag").textContent = `+1 Point (${m.scoreA} - ${m.scoreB + 1})`;
+    } else {
+      document.getElementById("teamAOutcomeTag").textContent = m.servingTeam === "A"
+        ? `+1 Point (${m.scoreA + 1} - ${m.scoreB} - ${m.serverNum})`
+        : (m.serverNum === 1 ? `Server 2 (${m.scoreB} - ${m.scoreA} - 2)` : `Side Out (${m.scoreA} - ${m.scoreB} - 1)`);
+      document.getElementById("teamBOutcomeTag").textContent = m.servingTeam === "B"
+        ? `+1 Point (${m.scoreB + 1} - ${m.scoreA} - ${m.serverNum})`
+        : (m.serverNum === 1 ? `Server 2 (${m.scoreA} - ${m.scoreB} - 2)` : `Side Out (${m.scoreB} - ${m.scoreA} - 1)`);
+    }
+
+    const complete = isMatchComplete(m.scoreA, m.scoreB, state.target);
+    const winBanner = document.getElementById("winBanner");
+    if (complete) {
+      const winnerLabel = m.scoreA > m.scoreB
+        ? `Team A (${state.players[m.posA.right]} & ${state.players[m.posA.left]})`
+        : `Team B (${state.players[m.posB.right]} & ${state.players[m.posB.left]})`;
+      winBanner.textContent = `Match Complete! ${winnerLabel} wins ${m.scoreA} – ${m.scoreB}. Tap "Finish & Save Score" above.`;
+      winBanner.classList.remove("hidden");
+    } else {
+      winBanner.classList.add("hidden");
+    }
+
+    document.getElementById("undoRallyBtn").disabled = m.history.length === 0;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* ================= EVENT LISTENERS ================= */
+  document.getElementById("playerCountSelector").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-count]");
+    if (!btn) return;
+    const count = Number(btn.dataset.count);
+    if (!DEFAULT_FORMAT_BY_COUNT[count]) return;
+    state.playerCount = count;
+    if (FORMAT_CONFIGS[state.format].playerCount !== count) {
+      state.format = DEFAULT_FORMAT_BY_COUNT[count];
+    }
+    inlineAddSlotIdx = null;
+    saveState();
+    renderDashboard();
+  });
+
+  document.getElementById("formatSelector").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-format]");
+    if (!btn) return;
+    state.format = btn.dataset.format;
+    state.playerCount = FORMAT_CONFIGS[state.format].playerCount;
+    inlineAddSlotIdx = null;
+    saveState();
+    renderDashboard();
+  });
+
+  document.getElementById("targetSelector").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-target]");
+    if (!btn) return;
+    state.target = Number(btn.dataset.target);
+    saveState();
+    renderDashboard();
+  });
+
+  // Club Roster Drawer Controls
+  document.getElementById("toggleClubDrawerBtn").addEventListener("click", () => {
+    clubDrawerOpen = !clubDrawerOpen;
+    renderClubDrawer();
+    if (clubDrawerOpen) {
+      document.getElementById("newClubNameInput").focus();
+    }
+  });
+
+  function handleAddClubNames() {
+    const inp = document.getElementById("newClubNameInput");
+    const raw = inp.value || "";
+    const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
+    if (parts.length === 0) return;
+
+    parts.forEach(name => {
+      addNameToSavedRoster(name);
+      // Also auto-assign to the first empty placeholder slot if one is open
+      for (let i = 0; i < state.playerCount; i++) {
+        if (isGenericPlaceholder(state.players[i])) {
+          state.players[i] = name;
+          break;
+        }
+      }
+    });
+
+    inp.value = "";
+    saveState();
+    renderDashboard();
+  }
+
+  document.getElementById("addClubNameBtn").addEventListener("click", handleAddClubNames);
+  document.getElementById("newClubNameInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAddClubNames();
+    }
+  });
+
+  document.getElementById("fillLineupFromRosterBtn").addEventListener("click", () => {
+    const usedLower = new Set(
+      state.players.slice(0, state.playerCount).map(n => n.toLowerCase())
+    );
+    const available = state.savedPlayers.filter(n => !usedLower.has(n.toLowerCase()));
+    let availIdx = 0;
+    for (let i = 0; i < state.playerCount && availIdx < available.length; i++) {
+      if (isGenericPlaceholder(state.players[i])) {
+        state.players[i] = available[availIdx++];
+      }
+    }
+    saveState();
+    renderDashboard();
+  });
+
+  document.getElementById("clearClubRosterBtn").addEventListener("click", () => {
+    state.savedPlayers = [];
+    saveState();
+    renderDashboard();
+  });
+
+  document.getElementById("clubChipsContainer").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-remove-saved]");
+    if (!btn) return;
+    const idx = Number(btn.dataset.removeSaved);
+    if (idx >= 0 && idx < state.savedPlayers.length) {
+      state.savedPlayers.splice(idx, 1);
+      saveState();
+      renderDashboard();
+    }
+  });
+
+  // Dropdown Lineup Selection & Inline "+ Add / Type New Name..."
+  document.getElementById("rosterGrid").addEventListener("change", (e) => {
+    const sel = e.target.closest("select[data-slot-select]");
+    if (!sel) return;
+    const slotIdx = Number(sel.dataset.slotSelect);
+    const val = sel.value;
+
+    if (val === "__ADD_NEW__") {
+      inlineAddSlotIdx = slotIdx;
+      renderRosterSlots();
+      return;
+    }
+
+    inlineAddSlotIdx = null;
+    state.players[slotIdx] = val || `Player ${slotIdx + 1}`;
+    addNameToSavedRoster(state.players[slotIdx]);
+    saveState();
+    renderDashboard();
+  });
+
+  function commitInlineName(slotIdx) {
+    const inp = document.querySelector(`input[data-inline-input="${slotIdx}"]`);
+    const typed = inp ? inp.value.trim() : "";
+    if (typed) {
+      state.players[slotIdx] = typed;
+      addNameToSavedRoster(typed);
+    }
+    inlineAddSlotIdx = null;
+    saveState();
+    renderDashboard();
+  }
+
+  document.getElementById("rosterGrid").addEventListener("click", (e) => {
+    const saveBtn = e.target.closest("button[data-inline-save]");
+    if (saveBtn) {
+      commitInlineName(Number(saveBtn.dataset.inlineSave));
+      return;
+    }
+    const cancelBtn = e.target.closest("button[data-inline-cancel]");
+    if (cancelBtn) {
+      inlineAddSlotIdx = null;
+      renderRosterSlots();
+    }
+  });
+
+  document.getElementById("rosterGrid").addEventListener("keydown", (e) => {
+    const inp = e.target.closest("input[data-inline-input]");
+    if (!inp) return;
+    const slotIdx = Number(inp.dataset.inlineInput);
+    if (e.key === "Enter") {
+      e.preventDefault();
+      commitInlineName(slotIdx);
+    } else if (e.key === "Escape") {
+      inlineAddSlotIdx = null;
+      renderRosterSlots();
+    }
+  });
+
+  document.getElementById("shuffleBtn").addEventListener("click", () => {
+    for (let i = state.playerCount - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [state.players[i], state.players[j]] = [state.players[j], state.players[i]];
+    }
+    inlineAddSlotIdx = null;
+    saveState();
+    renderDashboard();
+  });
+
+  document.getElementById("resetScoresBtn").addEventListener("click", () => {
+    state.scores[state.format] = Array(getActiveConfig().games.length).fill(null).map(() => ({ a: 0, b: 0 }));
+    saveState();
+    renderDashboard();
+  });
+
+  document.getElementById("matchesGrid").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    const gIdx = Number(btn.dataset.game);
+    const action = btn.dataset.action;
+    const team = btn.dataset.team;
+
+    if (action === "live") {
+      openLiveMatch(gIdx);
+      return;
+    }
+    const sc = state.scores[state.format][gIdx];
+    if (action === "inc") sc[team] = Math.min(99, sc[team] + 1);
+    if (action === "dec") sc[team] = Math.max(0, sc[team] - 1);
+    saveState();
+    renderDashboard();
+  });
+
+  document.getElementById("matchesGrid").addEventListener("change", (e) => {
+    const inp = e.target.closest("input[data-score-input]");
+    if (!inp) return;
+    const gIdx = Number(inp.dataset.game);
+    const team = inp.dataset.team;
+    state.scores[state.format][gIdx][team] = Math.max(0, Math.min(99, parseInt(inp.value, 10) || 0));
+    saveState();
+    renderDashboard();
+  });
+
+  // Live Match Controls
+  document.getElementById("backToScheduleBtn").addEventListener("click", () => closeLiveMatch(false));
+  document.getElementById("finishSaveBtn").addEventListener("click", () => closeLiveMatch(true));
+  document.getElementById("teamARallyBtn").addEventListener("click", () => handleRallyWin("A"));
+  document.getElementById("teamBRallyBtn").addEventListener("click", () => handleRallyWin("B"));
+
+  document.getElementById("undoRallyBtn").addEventListener("click", () => {
+    if (!liveMatch || liveMatch.history.length === 0) return;
+    const prev = liveMatch.history.pop();
+    Object.assign(liveMatch, prev);
+    renderLiveMatch();
+    speakCallout(formatCalloutSpeech(liveMatch, "Undo. "));
+  });
+
+  document.getElementById("scoringRuleSelector").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-rule]");
+    if (!btn || !liveMatch) return;
+    liveMatch.rule = btn.dataset.rule;
+    renderLiveMatch();
+  });
+
+  document.getElementById("swapFirstServerBtn").addEventListener("click", () => {
+    if (!liveMatch) return;
+    liveMatch.servingTeam = liveMatch.servingTeam === "A" ? "B" : "A";
+    liveMatch.serverSide = "Right";
+    renderLiveMatch();
+    speakCallout(formatCalloutSpeech(liveMatch));
+  });
+
+  document.getElementById("swapPartnersBtn").addEventListener("click", () => {
+    if (!liveMatch) return;
+    if (liveMatch.servingTeam === "A") {
+      [liveMatch.posA.right, liveMatch.posA.left] = [liveMatch.posA.left, liveMatch.posA.right];
+    } else {
+      [liveMatch.posB.right, liveMatch.posB.left] = [liveMatch.posB.left, liveMatch.posB.right];
+    }
+    renderLiveMatch();
+  });
+
+  document.getElementById("restartLiveMatchBtn").addEventListener("click", () => {
+    if (!liveMatch) return;
+    const g = getActiveConfig().games[liveMatch.gameIdx];
+    liveMatch.scoreA = 0;
+    liveMatch.scoreB = 0;
+    liveMatch.servingTeam = "A";
+    liveMatch.serverNum = 2;
+    liveMatch.serverSide = "Right";
+    liveMatch.posA = { right: g.teamA[0], left: g.teamA[1] };
+    liveMatch.posB = { right: g.teamB[0], left: g.teamB[1] };
+    liveMatch.history = [];
+    renderLiveMatch();
+    speakCallout(formatCalloutSpeech(liveMatch));
+  });
+
+  document.getElementById("toggleVoiceBtn").addEventListener("click", () => {
+    state.audio.voiceEnabled = !state.audio.voiceEnabled;
+    saveState();
+    renderLiveMatch();
+  });
+
+  document.getElementById("toggleChimeBtn").addEventListener("click", () => {
+    state.audio.chimeEnabled = !state.audio.chimeEnabled;
+    saveState();
+    renderLiveMatch();
+  });
+
+  document.getElementById("refreshVoicesBtn").addEventListener("click", () => {
+    scanVoices();
+  });
+
+  document.getElementById("voiceSelect").addEventListener("change", (e) => {
+    state.audio.selectedVoiceURI = e.target.value;
+    saveState();
+    scanVoices();
+  });
+
+  document.getElementById("rateSelect").addEventListener("change", (e) => {
+    state.audio.rate = Number(e.target.value) || 1.0;
+    saveState();
+  });
+
+  document.getElementById("testVoiceBtn").addEventListener("click", () => {
+    ensureAudioContext();
+    playChime("point");
+    speakCallout("Four, two, one. Side out.");
+  });
+
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.onvoiceschanged = scanVoices;
+  }
+
+  loadState();
+  scanVoices();
+  renderDashboard();
+})();
+</script>
+</body>
+</html>
