@@ -253,6 +253,27 @@
     padding: 6px 2px; z-index: 1;
   }
 
+  /* Flip Left/Right court halves AND reverse top/bottom service boxes so teams rotate 180° and server/receiver stay diagonal */
+  .court-grid.ends-swapped {
+    direction: rtl;
+  }
+  .court-grid.ends-swapped .court-side {
+    flex-direction: column-reverse;
+  }
+  .court-grid.ends-swapped .court-side .service-box {
+    border-bottom: none;
+    border-top: 2px solid #ffffff;
+  }
+  .court-grid.ends-swapped .court-side .service-box:last-child {
+    border-top: none;
+  }
+  .court-grid.ends-swapped .service-box,
+  .court-grid.ends-swapped .kitchen-net {
+    direction: ltr;
+  }
+  .rally-actions.ends-swapped .team-a { order: 2; }
+  .rally-actions.ends-swapped .team-b { order: 1; }
+
   .rally-actions {
     display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;
   }
@@ -402,6 +423,7 @@
   </div>
 
   <div id="winBanner" class="banner-win hidden"></div>
+  <div id="midpointBanner" class="banner-win hidden" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;"></div>
 
   <!-- 3-Number Callout Display -->
   <div class="callout-scoreboard">
@@ -476,6 +498,7 @@
         <button type="button" data-rule="sideout" class="active">Side-Out Scoring</button>
         <button type="button" data-rule="rally">Rally Scoring</button>
       </div>
+      <button type="button" class="btn btn-sm" id="swapEndsBtn">&#8644; Swap Ends</button>
       <button type="button" class="btn btn-sm" id="swapFirstServerBtn">Switch Serving Team</button>
       <button type="button" class="btn btn-sm" id="swapPartnersBtn">Swap Partner Sides</button>
       <button type="button" class="btn btn-danger btn-sm" id="restartLiveMatchBtn">Restart Match</button>
@@ -1199,6 +1222,8 @@
       servingTeam: "A",
       serverNum: 2,
       serverSide: "Right", // Start of game and every side-out ALWAYS serves from the Right (Even) court
+      endsSwapped: false,
+      midpointTriggered: false,
       posA: { right: g.teamA[0], left: g.teamA[1] },
       posB: { right: g.teamB[0], left: g.teamB[1] },
       history: []
@@ -1235,6 +1260,8 @@
       servingTeam: m.servingTeam,
       serverNum: m.serverNum,
       serverSide: m.serverSide,
+      endsSwapped: m.endsSwapped,
+      midpointTriggered: m.midpointTriggered,
       posA: { ...m.posA },
       posB: { ...m.posB }
     };
@@ -1328,6 +1355,14 @@
           chimeType = "sideout";
         }
       }
+    }
+
+    // Standard pickleball midpoint reminder (6 in 11pt, 8 in 15pt, 11 in 21pt) — chime only, no auto-flip
+    const midpoint = Math.floor(state.target / 2) + 1;
+    const maxScore = Math.max(liveMatch.scoreA, liveMatch.scoreB);
+    if (!liveMatch.midpointTriggered && maxScore === midpoint && !isMatchComplete(liveMatch.scoreA, liveMatch.scoreB, state.target)) {
+      liveMatch.midpointTriggered = true;
+      chimeType = "sideout";
     }
 
     if (isMatchComplete(liveMatch.scoreA, liveMatch.scoreB, state.target)) {
@@ -1426,6 +1461,23 @@
       winBanner.classList.remove("hidden");
     } else {
       winBanner.classList.add("hidden");
+    }
+
+    const courtGrid = document.querySelector(".court-grid");
+    const rallyActions = document.querySelector(".rally-actions");
+    if (courtGrid) courtGrid.classList.toggle("ends-swapped", !!m.endsSwapped);
+    if (rallyActions) rallyActions.classList.toggle("ends-swapped", !!m.endsSwapped);
+
+    const midpointBanner = document.getElementById("midpointBanner");
+    if (midpointBanner) {
+      const midpoint = Math.floor(state.target / 2) + 1;
+      const atMidpoint = Math.max(m.scoreA, m.scoreB) === midpoint && !complete;
+      if (atMidpoint && m.midpointTriggered) {
+        midpointBanner.textContent = `Midpoint (${midpoint} pts) — Tap "⇄ Swap Ends" if teams are switching sides.`;
+        midpointBanner.classList.remove("hidden");
+      } else {
+        midpointBanner.classList.add("hidden");
+      }
     }
 
     document.getElementById("undoRallyBtn").disabled = m.history.length === 0;
@@ -1666,6 +1718,13 @@
     renderLiveMatch();
   });
 
+  document.getElementById("swapEndsBtn").addEventListener("click", () => {
+    if (!liveMatch) return;
+    liveMatch.history.push(cloneLiveSnapshot(liveMatch));
+    liveMatch.endsSwapped = !liveMatch.endsSwapped;
+    renderLiveMatch();
+  });
+
   document.getElementById("swapFirstServerBtn").addEventListener("click", () => {
     if (!liveMatch) return;
     liveMatch.servingTeam = liveMatch.servingTeam === "A" ? "B" : "A";
@@ -1692,6 +1751,8 @@
     liveMatch.servingTeam = "A";
     liveMatch.serverNum = 2;
     liveMatch.serverSide = "Right";
+    liveMatch.endsSwapped = false;
+    liveMatch.midpointTriggered = false;
     liveMatch.posA = { right: g.teamA[0], left: g.teamA[1] };
     liveMatch.posB = { right: g.teamB[0], left: g.teamB[1] };
     liveMatch.history = [];
