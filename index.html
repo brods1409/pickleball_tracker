@@ -1104,7 +1104,8 @@
  } else {
  if (winningTeam === liveMatch.servingTeam) {
  if (winningTeam === "A") { liveMatch.scoreA += 1; const tmp = liveMatch.posA.right; liveMatch.posA.right = liveMatch.posA.left; liveMatch.posA.left = tmp; }
- else { liveMatch.scoreB += 1; const tmp = liveMatch.posB.right; liveMatch.posB.right = liveMatch.posB.left; liveMatch.posB.left = tmp; }
+  eventPrefix = "Point. ";
+ } else { liveMatch.scoreB += 1; const tmp = liveMatch.posB.right; liveMatch.posB.right = liveMatch.posB.left; liveMatch.posB.left = tmp; }
  liveMatch.serverSide = liveMatch.serverSide === "Right" ? "Left" : "Right";
  } else {
  if (liveMatch.serverNum === 1) { liveMatch.serverNum = 2; liveMatch.serverSide = liveMatch.serverSide === "Right" ? "Left" : "Right"; eventPrefix = "Second server. "; }
