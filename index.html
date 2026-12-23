@@ -286,7 +286,6 @@
 <div id="dashboardView" class="view-container">
   <div class="header-banner">
     <h1 id="appBannerTitle">Pickleball Round Robin &amp; Live Scorekeeper</h1>
-    <p id="appBannerSub">Single-court rotation schedule (4–8 players), saved club roster, standings, and live doubles scorekeeper.</p>
   </div>
 
   <div class="card">
@@ -333,9 +332,6 @@
     </div>
 
     <div id="clubRosterDrawer" class="club-drawer hidden">
-      <div style="font-size:0.82rem;font-weight:700;color:var(--primary-dark);margin-bottom:8px;">
-        Saved Club Roster (automatically remembers any player you add or pick)
-      </div>
       <div class="club-add-row">
         <input type="text" id="newClubNameInput" class="club-text-input" placeholder="Enter player name (or comma-separated names)..." maxlength="160" />
         <button type="button" class="btn btn-primary btn-sm" id="addClubNameBtn">Add to Roster</button>
@@ -352,7 +348,6 @@
   <div class="card">
     <div class="card-header">
       <h2 class="card-title" id="scheduleHeading">Match Schedule (6 Games)</h2>
-      <span style="font-size:0.8rem;color:var(--muted);">Open Live Match for point-by-point tracking</span>
     </div>
     <div class="matches-grid" id="matchesGrid"></div>
   </div>
@@ -387,14 +382,11 @@
   <div id="midpointBanner" class="banner-win hidden" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;"></div>
 
   <div class="callout-scoreboard">
-    <div class="callout-label" id="scoringModeLabel">Official Doubles Callout (Serving – Receiving – Server)</div>
     <div class="callout-digits" id="calloutDigits">0 - 0 - 2</div>
     <div class="callout-sub" id="serverStatusText">Team A Serving — Server 2 (Right / Even Court)</div>
-    <div class="last-spoken-pill" id="lastCalloutPill">Ready: Zero, zero, two</div>
   </div>
 
   <div class="court-wrapper">
-    <div class="court-hint" id="courtSwapHint">Tap any two court boxes to swap players directly (independent of serving team)</div>
     <div class="court-grid">
       <div class="court-side">
         <div class="service-box" id="boxA_Left" data-box="A:left">
@@ -739,8 +731,6 @@
   }
 
   function speakCallout(text) {
-    const pill = document.getElementById("lastCalloutPill");
-    if (pill) pill.textContent = `Callout: "${text}"`;
     if (!state.audio.voiceEnabled) return;
     if (!("speechSynthesis" in window) || availableVoices.length === 0) { playSynthFallback(text); return; }
     try {
@@ -923,7 +913,7 @@
       gameIdx, gameId: g.id, sit: g.sit || [], rule: "sideout",
       scoreA: startFresh ? 0 : existing.a, scoreB: startFresh ? 0 : existing.b,
       servingTeam: "A", serverNum: 2, serverSide: "Right",
-      endsSwapped: false, midpointTriggered: false,
+      endsSwapped: false, midpointTriggered: false, midpointBannerVisible: false,
       posA: { right: g.teamA[0], left: g.teamA[1] },
       posB: { right: g.teamB[0], left: g.teamB[1] },
       history: []
@@ -954,7 +944,7 @@
     return {
       rule: m.rule, scoreA: m.scoreA, scoreB: m.scoreB,
       servingTeam: m.servingTeam, serverNum: m.serverNum, serverSide: m.serverSide,
-      endsSwapped: m.endsSwapped, midpointTriggered: m.midpointTriggered,
+      endsSwapped: m.endsSwapped, midpointTriggered: m.midpointTriggered, midpointBannerVisible: m.midpointBannerVisible,
       posA: { ...m.posA }, posB: { ...m.posB }
     };
   }
@@ -1006,8 +996,10 @@
 
     const midpoint = Math.floor(state.target / 2) + 1;
     const maxScore = Math.max(liveMatch.scoreA, liveMatch.scoreB);
+    liveMatch.midpointBannerVisible = false;
     if (!liveMatch.midpointTriggered && maxScore === midpoint && !isMatchComplete(liveMatch.scoreA, liveMatch.scoreB, state.target)) {
       liveMatch.midpointTriggered = true;
+      liveMatch.midpointBannerVisible = true;
       chimeType = "sideout";
     }
     if (isMatchComplete(liveMatch.scoreA, liveMatch.scoreB, state.target)) chimeType = "win";
@@ -1034,14 +1026,14 @@
     document.getElementById("liveGameTitle").textContent = `Game ${m.gameId} — Live Doubles Scorekeeper`;
     document.getElementById("liveRestingText").textContent = (m.sit && m.sit.length > 0)
       ? `Sitting out: ${m.sit.map(i => state.players[i]).join(", ")}`
-      : `All ${state.playerCount} players on court`;
+      : "";
 
     document.querySelectorAll("#scoringRuleSelector button").forEach(btn => btn.classList.toggle("active", btn.dataset.rule === m.rule));
     document.getElementById("toggleVoiceBtn").textContent = `Voice Callouts: ${state.audio.voiceEnabled ? "ON" : "OFF"}`;
     document.getElementById("toggleChimeBtn").textContent = `Referee Chime: ${state.audio.chimeEnabled ? "ON" : "OFF"}`;
     document.getElementById("rateSelect").value = String(state.audio.rate);
 
-    document.getElementById("scoringModeLabel").textContent = m.rule === "rally" ? "Rally Scoring (Team A – Team B)" : "Official Doubles Callout (Serving – Receiving – Server)";
+    document.getElementById("scoringModeLabel").textContent = m.rule === "rally" ? "Rally Scoring (Team A – Team B)" : "";
     document.getElementById("calloutDigits").textContent = formatCalloutDigits(m);
 
     document.getElementById("nameA_Right").textContent = state.players[m.posA.right];
@@ -1074,10 +1066,6 @@
     const activeServerPlayerIdx = m.servingTeam === "A" ? (isEvenCourt ? m.posA.right : m.posA.left) : (isEvenCourt ? m.posB.right : m.posB.left);
     document.getElementById("serverStatusText").textContent = `Team ${m.servingTeam} Serving: ${state.players[activeServerPlayerIdx]} (${courtSideKey} / ${isEvenCourt ? "Even" : "Odd"} Court)`;
 
-    const hintEl = document.getElementById("courtSwapHint");
-    hintEl.textContent = selectedSwapBox
-      ? `Selected ${state.players[getBoxPlayer(m, selectedSwapBox)]} — tap another court box to swap (or tap again to cancel)`
-      : "Tap any two court boxes to swap players directly (independent of serving team)";
 
     document.getElementById("teamABtnNames").textContent = `${state.players[m.posA.right]} & ${state.players[m.posA.left]}`;
     document.getElementById("teamBBtnNames").textContent = `${state.players[m.posB.right]} & ${state.players[m.posB.left]}`;
@@ -1112,8 +1100,7 @@
     const midpointBanner = document.getElementById("midpointBanner");
     if (midpointBanner) {
       const midpoint = Math.floor(state.target / 2) + 1;
-      const atMidpoint = Math.max(m.scoreA, m.scoreB) === midpoint && !complete;
-      if (atMidpoint && m.midpointTriggered) {
+      if (m.midpointBannerVisible && !complete) {
         midpointBanner.textContent = `Midpoint (${midpoint} pts) — Tap "⇄ Swap Ends" if teams are switching sides.`;
         midpointBanner.classList.remove("hidden");
       } else {
@@ -1353,6 +1340,7 @@
     liveMatch.serverNum = 2;
     liveMatch.serverSide = "Right";
     liveMatch.midpointTriggered = false;
+    liveMatch.midpointBannerVisible = false;
     selectedSwapBox = null;
     renderLiveMatch();
     speakCallout(formatCalloutSpeech(liveMatch));
