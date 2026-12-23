@@ -1103,10 +1103,15 @@
  }
  } else {
  if (winningTeam === liveMatch.servingTeam) {
- if (winningTeam === "A") { liveMatch.scoreA += 1; const tmp = liveMatch.posA.right; liveMatch.posA.right = liveMatch.posA.left; liveMatch.posA.left = tmp; }
-  eventPrefix = "Point. ";
- } else { liveMatch.scoreB += 1; const tmp = liveMatch.posB.right; liveMatch.posB.right = liveMatch.posB.left; liveMatch.posB.left = tmp; }
+ if (winningTeam === "A") {
+ liveMatch.scoreA += 1;
+ const tmp = liveMatch.posA.right; liveMatch.posA.right = liveMatch.posA.left; liveMatch.posA.left = tmp;
+ } else {
+ liveMatch.scoreB += 1;
+ const tmp = liveMatch.posB.right; liveMatch.posB.right = liveMatch.posB.left; liveMatch.posB.left = tmp;
+ }
  liveMatch.serverSide = liveMatch.serverSide === "Right" ? "Left" : "Right";
+ eventPrefix = "Point. ";
  } else {
  if (liveMatch.serverNum === 1) { liveMatch.serverNum = 2; liveMatch.serverSide = liveMatch.serverSide === "Right" ? "Left" : "Right"; eventPrefix = "Second server. "; }
  else { liveMatch.servingTeam = liveMatch.servingTeam === "A" ? "B" : "A"; liveMatch.serverNum = 1; liveMatch.serverSide = "Right"; eventPrefix = "Side out. "; chimeType = "sideout"; }
