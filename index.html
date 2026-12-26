@@ -15,6 +15,24 @@
     <h1 id="appBannerTitle">Pickleball Round Robin &amp; Live Scorekeeper</h1>
   </div>
 
+  <div class="card" id="cloudSyncCard" style="padding:12px 16px;">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <span style="font-size:0.82rem;font-weight:800;color:var(--primary-dark);">Cloud Sync</span>
+        <span class="status-pill warn" id="authStatusPill">Offline / Read-Only</span>
+      </div>
+      <div id="authSignedOutControls" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;justify-content:flex-end;min-width:220px;">
+        <input type="email" id="authEmailInput" class="club-text-input" placeholder="Enter your email for magic link..." style="max-width:260px;padding:7px 10px;font-size:0.86rem;" />
+        <button type="button" class="btn btn-primary btn-sm" id="authSendLinkBtn">Send Sign-In Link</button>
+      </div>
+      <div id="authSignedInControls" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <button type="button" class="btn btn-sm" id="authSyncNowBtn">Sync Now</button>
+        <button type="button" class="btn btn-danger btn-sm" id="authSignOutBtn">Sign Out</button>
+      </div>
+    </div>
+    <div id="authMessage" style="font-size:0.8rem;color:var(--muted);margin-top:6px;" class="hidden"></div>
+  </div>
+
   <div class="card">
     <div class="card-header">
       <h2 class="card-title">Session Settings</h2>
