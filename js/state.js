@@ -1,4 +1,10 @@
 import { FORMAT_CONFIGS, DEFAULT_FORMAT_BY_COUNT, makeEmptyScores } from "./rotations.js";
+import {
+  fetchClubPlayers,
+  syncPlayersToCloud,
+  fetchLatestSession,
+  saveSessionToCloud
+} from "./supabase-client.js";
 
 export const STORAGE_KEY = "pb_rr_tracker_v5";
 
@@ -11,6 +17,9 @@ export const state = {
   scores: makeEmptyScores(),
   audio: { voiceEnabled: true, chimeEnabled: true, selectedVoiceURI: "", rate: 1.0 }
 };
+
+let activeCloudSessionId = null;
+let cloudSyncTimer = null;
 
 export function teamLabel(teamCode) {
   return teamCode === "A" ? "Team Red" : "Team Orange";
@@ -96,10 +105,59 @@ export function loadState() {
   } catch (e) {}
 }
 
+export function queueCloudSync() {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(async () => {
+    await syncPlayersToCloud(state.savedPlayers);
+    activeCloudSessionId = await saveSessionToCloud(state, activeCloudSessionId);
+  }, 400);
+}
+
+export async function hydrateFromCloud() {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return false;
+  let changed = false;
+
+  const cloudPlayers = await fetchClubPlayers();
+  if (Array.isArray(cloudPlayers) && cloudPlayers.length > 0) {
+    cloudPlayers.forEach((n) => {
+      if (addNameToSavedRoster(n)) changed = true;
+    });
+  }
+
+  const latest = await fetchLatestSession();
+  if (latest) {
+    activeCloudSessionId = latest.id;
+    const localRaw = localStorage.getItem(STORAGE_KEY);
+    if (!localRaw) {
+      if ([4, 5, 6, 7, 8].includes(Number(latest.player_count))) {
+        state.playerCount = Number(latest.player_count);
+      }
+      if (latest.format && FORMAT_CONFIGS[latest.format]) {
+        state.format = latest.format;
+      }
+      if ([11, 15, 21].includes(Number(latest.target))) {
+        state.target = Number(latest.target);
+      }
+      if (Array.isArray(latest.lineup)) {
+        state.players = latest.lineup.slice(0, 8);
+      }
+      if (latest.scores && typeof latest.scores === "object") {
+        state.scores = Object.assign(state.scores, latest.scores);
+      }
+      changed = true;
+    }
+  }
+
+  if (changed) saveState();
+  return changed;
+}
+
 export function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {}
+  queueCloudSync();
 }
 
 export function getActiveConfig() {
