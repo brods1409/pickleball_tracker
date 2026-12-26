@@ -3,12 +3,20 @@ import {
   state,
   loadState,
   saveState,
+  hydrateFromCloud,
+  queueCloudSync,
   getActiveConfig,
   isMatchComplete,
   isGenericPlaceholder,
   addNameToSavedRoster,
   escapeHtml
 } from "./state.js";
+import {
+  getCurrentUser,
+  sendMagicLink,
+  signOutCloud,
+  onAuthChange
+} from "./supabase-client.js";
 import {
   ensureAudioContext,
   playChime,
@@ -35,6 +43,38 @@ import {
 
 let clubDrawerOpen = false;
 let inlineAddSlotIdx = null;
+
+function setAuthMessage(text, isError = false) {
+  const msgEl = document.getElementById("authMessage");
+  if (!msgEl) return;
+  if (!text) {
+    msgEl.classList.add("hidden");
+    msgEl.textContent = "";
+    return;
+  }
+  msgEl.textContent = text;
+  msgEl.style.color = isError ? "var(--danger)" : "var(--primary-dark)";
+  msgEl.classList.remove("hidden");
+}
+
+function updateAuthUI(user) {
+  const pill = document.getElementById("authStatusPill");
+  const signedOut = document.getElementById("authSignedOutControls");
+  const signedIn = document.getElementById("authSignedInControls");
+  if (!pill || !signedOut || !signedIn) return;
+
+  if (user && user.email) {
+    pill.textContent = `Signed in: ${user.email}`;
+    pill.className = "status-pill";
+    signedOut.classList.add("hidden");
+    signedIn.classList.remove("hidden");
+  } else {
+    pill.textContent = "Offline / Read-Only";
+    pill.className = "status-pill warn";
+    signedOut.classList.remove("hidden");
+    signedIn.classList.add("hidden");
+  }
+}
 
 function renderClubDrawer() {
   const count = state.savedPlayers.length;
@@ -308,6 +348,47 @@ configureVoiceHandlers({
 
 setOnCloseDashboard(renderDashboard);
 
+// ---- Cloud Sync Auth Event Listeners ----
+document.getElementById("authSendLinkBtn")?.addEventListener("click", async () => {
+  const emailInput = document.getElementById("authEmailInput");
+  const email = (emailInput?.value || "").trim();
+  if (!email) {
+    setAuthMessage("Please enter your email address first.", true);
+    return;
+  }
+  setAuthMessage("Sending magic link...");
+  const { ok, error } = await sendMagicLink(email);
+  if (ok) {
+    setAuthMessage("Check your email and tap the sign-in link on this device.");
+  } else {
+    setAuthMessage(`Could not send link: ${error}`, true);
+  }
+});
+
+document.getElementById("authEmailInput")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    document.getElementById("authSendLinkBtn")?.click();
+  }
+});
+
+document.getElementById("authSyncNowBtn")?.addEventListener("click", async () => {
+  setAuthMessage("Syncing with cloud...");
+  const changed = await hydrateFromCloud();
+  queueCloudSync();
+  if (changed) renderDashboard();
+  setAuthMessage("Sync triggered — your roster and scores are up to date.");
+});
+
+document.getElementById("authSignOutBtn")?.addEventListener("click", async () => {
+  const { ok, error } = await signOutCloud();
+  if (ok) {
+    setAuthMessage("Signed out. Changes will still save locally on this device.");
+  } else {
+    setAuthMessage(`Sign out failed: ${error}`, true);
+  }
+});
+
 document.getElementById("playerCountSelector").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-count]");
   if (!btn) return;
@@ -486,3 +567,25 @@ try {
   const dash = document.getElementById("dashboardView");
   if (dash) dash.prepend(errBox);
 }
+
+// Initialize Supabase Auth state & cloud hydration
+(async () => {
+  try {
+    const user = await getCurrentUser();
+    updateAuthUI(user);
+    const changed = await hydrateFromCloud();
+    if (changed) renderDashboard();
+  } catch (e) {
+    console.warn("Cloud init skipped:", e);
+  }
+})();
+
+onAuthChange(async (event, user) => {
+  updateAuthUI(user);
+  if (event === "SIGNED_IN" && user) {
+    setAuthMessage("Signed in! Syncing with Supabase...");
+    const changed = await hydrateFromCloud();
+    queueCloudSync();
+    if (changed) renderDashboard();
+  }
+});

@@ -12,6 +12,35 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   }
 });
 
+// ---- Auth Helpers ----
+export async function getCurrentUser() {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) return null;
+  return data?.user || null;
+}
+
+export async function sendMagicLink(email) {
+  const redirectTo = `${window.location.origin}${window.location.pathname}`;
+  const { error } = await supabase.auth.signInWithOtp({
+    email: String(email || "").trim(),
+    options: { emailRedirectTo: redirectTo }
+  });
+  return { ok: !error, error: error ? error.message : null };
+}
+
+export async function signOutCloud() {
+  const { error } = await supabase.auth.signOut();
+  return { ok: !error, error: error ? error.message : null };
+}
+
+export function onAuthChange(callback) {
+  const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    callback(event, session?.user || null);
+  });
+  return data?.subscription || null;
+}
+
+// ---- Database Sync Helpers ----
 export async function fetchClubPlayers() {
   if (!CLUB_ID) return null;
   const { data, error } = await supabase
