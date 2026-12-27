@@ -65,12 +65,48 @@ html, body {
   transition: transform 0.08s, background 0.15s;
 }
 .btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
 .btn-primary:hover { background: var(--primary-dark); }
 .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
 .btn-accent:hover { background: var(--accent-dark); }
 .btn-danger { background: var(--danger-light); color: var(--danger); border-color: #fecaca; }
 .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+
+/* Match Controls & Audio Structured Grid */
+.mc-layout { display: flex; flex-direction: column; gap: 10px; }
+.mc-row-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.mc-row-top .segmented { flex: 1 1 230px; }
+.mc-row-top .segmented button { flex: 1; text-align: center; }
+.btn-undo-red {
+  flex: 0 0 auto; min-width: 155px; padding: 13px 20px; font-size: 0.96rem; font-weight: 800;
+  background: #dc2626; color: #fff; border-color: #b91c1c; border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28);
+}
+.btn-undo-red:hover:not(:disabled) { background: #b91c1c; }
+.mc-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mc-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: stretch; }
+.mc-btn { width: 100%; padding: 10px 10px; font-size: 0.86rem; text-align: center; }
+.team-a-swap { border-color: #86efac; background: #f0fdf4; color: #166534; }
+.team-b-swap { border-color: #fdba74; background: #fff7ed; color: #9a3412; }
+.mc-grid-2.ends-swapped .team-a-swap { order: 2; }
+.mc-grid-2.ends-swapped .team-b-swap { order: 1; }
+
+.voice-grid-row { margin-bottom: 10px; }
+.speed-control-wrap {
+  display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px;
+}
+.speed-label {
+  font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--muted); text-align: center; line-height: 1.1;
+}
+.speed-select {
+  min-width: 0 !important; width: 100%; padding: 3px 4px; border: none;
+  background: transparent; font-size: 0.84rem; font-weight: 700; text-align: center; outline: none;
+}
 
 .club-drawer {
   background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
@@ -236,7 +272,7 @@ tr.rank-1 { background: #fefce8; font-weight: 700; }
   color: #fff; text-align: center; box-shadow: var(--shadow); transition: transform 0.08s;
 }
 .rally-btn:active { transform: scale(0.98); }
-.rally-btn.team-a { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+.rally-btn.team-a { background: linear-gradient(135deg, #16a34a, #15803d); }
 .rally-btn.team-b { background: linear-gradient(135deg, #ea580c, #c2410c); }
 .rally-btn .r-title { display: block; font-size: 1.05rem; font-weight: 800; margin-bottom: 4px; }
 .rally-btn .r-names { display: block; font-size: 0.82rem; opacity: 0.92; margin-bottom: 6px; }
@@ -246,7 +282,7 @@ tr.rank-1 { background: #fefce8; font-weight: 700; }
 }
 
 .voice-panel {
-  background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 10px;
+  background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 12px;
 }
 .voice-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .voice-row:last-child { margin-bottom: 0; }
