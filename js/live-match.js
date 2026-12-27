@@ -12,6 +12,7 @@ import { isMicEnabled, updateMicStatus, stopSpeechRecognition } from "./voice.js
 let liveMatch = null;
 let selectedSwapBox = null;
 let onCloseDashboardCallback = () => {};
+let timerIntervalId = null;
 
 export function setOnCloseDashboard(cb) {
   onCloseDashboardCallback = cb;
@@ -66,6 +67,48 @@ function setBoxPlayer(m, boxKey, val) {
   else m.posB[side] = val;
 }
 
+function formatDuration(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function getElapsedMatchMs(m) {
+  if (!m || !m.started || !m.startTimeMs) return 0;
+  const endMs = m.finishedTimeMs || Date.now();
+  return Math.max(0, endMs - m.startTimeMs);
+}
+
+function stopMatchTimerInterval() {
+  if (timerIntervalId) {
+    clearInterval(timerIntervalId);
+    timerIntervalId = null;
+  }
+}
+
+function startMatchTimerInterval() {
+  stopMatchTimerInterval();
+  timerIntervalId = setInterval(() => {
+    if (!liveMatch || !liveMatch.started || liveMatch.finishedTimeMs) return;
+    const el = document.getElementById("matchTimerText");
+    if (el) el.textContent = `Match Time: ${formatDuration(getElapsedMatchMs(liveMatch))}`;
+  }, 1000);
+}
+
+export function startLiveMatchTimerAndCallout() {
+  if (!liveMatch) return;
+  ensureAudioContext();
+  if (!liveMatch.started) {
+    liveMatch.started = true;
+    liveMatch.startTimeMs = Date.now();
+    liveMatch.finishedTimeMs = null;
+    startMatchTimerInterval();
+  }
+  renderLiveMatch();
+  speakCallout(formatCalloutSpeech(liveMatch));
+}
+
 export function openLiveMatch(gameIdx) {
   ensureAudioContext();
   const cfg = getActiveConfig();
@@ -89,31 +132,55 @@ export function openLiveMatch(gameIdx) {
     endsSwapped: false,
     midpointTriggered: false,
     midpointBannerVisible: false,
+    started: false,
+    startTimeMs: null,
+    finishedTimeMs: null,
     posA: { right: g.teamA[0], left: g.teamA[1] },
     posB: { right: g.teamB[0], left: g.teamB[1] },
     history: []
   };
 
+  stopMatchTimerInterval();
   document.getElementById("dashboardView").classList.add("hidden");
   document.getElementById("liveMatchView").classList.remove("hidden");
   window.scrollTo(0, 0);
   scanVoices();
   renderLiveMatch();
-  speakCallout(formatCalloutSpeech(liveMatch));
 }
 
 export function closeLiveMatch(saveToSchedule) {
   stopSpeechRecognition();
-  if (liveMatch && saveToSchedule) {
-    state.scores[state.format][liveMatch.gameIdx] = { a: liveMatch.scoreA, b: liveMatch.scoreB };
-    saveState();
+  stopMatchTimerInterval();
+  const closedGameIdx = liveMatch ? liveMatch.gameIdx : 0;
+  const totalGames = getActiveConfig().games.length;
+  if (liveMatch) {
+    if (liveMatch.started && !liveMatch.finishedTimeMs) {
+      liveMatch.finishedTimeMs = Date.now();
+    }
+    if (saveToSchedule) {
+      state.scores[state.format][liveMatch.gameIdx] = { a: liveMatch.scoreA, b: liveMatch.scoreB };
+      saveState();
+    }
   }
   liveMatch = null;
   selectedSwapBox = null;
   document.getElementById("liveMatchView").classList.add("hidden");
   document.getElementById("dashboardView").classList.remove("hidden");
-  window.scrollTo(0, 0);
   onCloseDashboardCallback();
+
+  requestAnimationFrame(() => {
+    const matchesGrid = document.getElementById("matchesGrid");
+    const cards = matchesGrid ? matchesGrid.querySelectorAll(".match-card") : [];
+    const nextIdx = closedGameIdx + 1;
+    if (nextIdx < totalGames && cards[nextIdx]) {
+      cards[nextIdx].scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      const standingsTable = document.getElementById("standingsBody")?.closest(".card");
+      if (standingsTable) {
+        standingsTable.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  });
 }
 
 export function handleRallyWin(winningTeam) {
@@ -220,7 +287,17 @@ export function renderLiveMatch() {
 
   document.getElementById("toggleChimeBtn").textContent = `Referee Chime: ${state.audio.chimeEnabled ? "ON" : "OFF"}`;
   document.getElementById("rateSelect").value = String(state.audio.rate);
+  const preStartWrap = document.getElementById("preMatchStartWrap");
+  const activeScoreWrap = document.getElementById("activeScoreWrap");
+  if (preStartWrap && activeScoreWrap) {
+    preStartWrap.classList.toggle("hidden", !!m.started);
+    activeScoreWrap.classList.toggle("hidden", !m.started);
+  }
   document.getElementById("calloutDigits").textContent = formatCalloutDigits(m);
+  const timerEl = document.getElementById("matchTimerText");
+  if (timerEl) {
+    timerEl.textContent = `Match Time: ${formatDuration(getElapsedMatchMs(m))}`;
+  }
 
   document.getElementById("nameA_Right").textContent = state.players[m.posA.right];
   document.getElementById("nameA_Left").textContent = state.players[m.posA.left];
@@ -338,6 +415,7 @@ export function bindLiveMatchEvents() {
     renderLiveMatch();
   });
 
+  document.getElementById("startMatchBtn").addEventListener("click", startLiveMatchTimerAndCallout);
   document.getElementById("backToScheduleBtn").addEventListener("click", () => closeLiveMatch(false));
   document.getElementById("finishSaveBtn").addEventListener("click", () => closeLiveMatch(true));
   document.getElementById("teamARallyBtn").addEventListener("click", () => handleRallyWin("A"));
