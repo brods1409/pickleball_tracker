@@ -1,4 +1,4 @@
-const CACHE_NAME = "pb-tracker-v20.0.0";
+const CACHE_NAME = "pb-tracker-v20.2.0";
 const APP_SHELL = [
   "./",
   "./index.html",

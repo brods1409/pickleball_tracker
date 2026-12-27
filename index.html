@@ -118,8 +118,8 @@
       <p id="liveRestingText">Sitting out: Player 5, Player 6</p>
     </div>
     <div class="controls-bar" style="align-items:center;">
-      <button type="button" class="btn btn-sm" id="backToScheduleBtn">Back to Schedule</button>
       <button type="button" class="btn btn-primary btn-sm" id="finishSaveBtn">Finish &amp; Save Score</button>
+      <button type="button" class="btn btn-sm" id="backToScheduleBtn">Back to Schedule</button>
     </div>
   </div>
 
@@ -127,8 +127,14 @@
   <div id="midpointBanner" class="banner-win hidden" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;"></div>
 
   <div class="callout-scoreboard">
-    <div class="callout-digits" id="calloutDigits">0 - 0 - 2</div>
-    <div class="callout-sub" id="serverStatusText">Team Green Serving — Server 2 (Right / Even Court)</div>
+    <div id="preMatchStartWrap" class="pre-match-wrap">
+      <button type="button" class="btn btn-primary btn-start-match" id="startMatchBtn">Start Match</button>
+    </div>
+    <div id="activeScoreWrap" class="hidden">
+      <div class="callout-digits" id="calloutDigits">0 - 0 - 2</div>
+      <div class="callout-sub" id="serverStatusText">Team Green Serving — Server 2 (Right / Even Court)</div>
+      <div class="match-timer" id="matchTimerText">Match Time: 00:00</div>
+    </div>
   </div>
 
   <div class="court-wrapper">
@@ -180,18 +186,18 @@
   </div>
 
   <div class="card">
-    <div class="card-header">
+    <div class="card-header mc-header-row">
       <h3 class="card-title">Match Controls &amp; Audio</h3>
+      <button type="button" class="btn btn-undo-red" id="undoRallyBtn">Undo Last Rally</button>
     </div>
 
     <div class="mc-layout">
-      <!-- Row 1: Scoring Type + Big Red Undo Last Rally -->
+      <!-- Row 1: Scoring Type (full width) -->
       <div class="mc-row mc-row-top">
         <div class="segmented" id="scoringRuleSelector">
           <button type="button" data-rule="sideout" class="active">Side-Out Scoring</button>
           <button type="button" data-rule="rally">Rally Scoring</button>
         </div>
-        <button type="button" class="btn btn-undo-red" id="undoRallyBtn">Undo Last Rally</button>
       </div>
 
       <!-- Row 2: Swap Team Players (flips visually with ends-swapped) -->
