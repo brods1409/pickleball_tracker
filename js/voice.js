@@ -69,10 +69,10 @@ function processVoiceTranscript(rawTranscript) {
     .trim();
   if (!clean) return;
 
-  // Accepts "Team Red" / "Red" (plus common homophones) and "Team Orange" / "Orange"
-  if (/\b(?:team\s+)?(red|read|rad)\b/.test(clean)) {
+  // Accepts "Team Green" / "Green" and "Team Orange" / "Orange"
+  if (/\b(?:team\s+)?(green|greens|grain)\b/.test(clean)) {
     lastCmdTime = now;
-    updateMicStatus(`Heard: "${rawTranscript.trim()}" → Team Red`, false);
+    updateMicStatus(`Heard: "${rawTranscript.trim()}" → Team Green`, false);
     handlers.onTeamWin("A");
   } else if (/\b(?:team\s+)?(orange|oranges)\b/.test(clean)) {
     lastCmdTime = now;
@@ -107,7 +107,7 @@ export function startSpeechRecognition() {
   rec.maxAlternatives = 1;
 
   rec.onstart = () => {
-    updateMicStatus('Listening for "Team Red" / "Team Orange" / "Undo"...', false);
+    updateMicStatus('Listening for "Team Green" / "Team Orange" / "Undo"...', false);
   };
   rec.onresult = (event) => {
     for (let i = event.resultIndex; i < event.results.length; i++) {

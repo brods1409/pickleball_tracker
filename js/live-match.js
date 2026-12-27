@@ -47,7 +47,7 @@ function formatCalloutDigits(m) {
 export function formatCalloutSpeech(m, prefix = "") {
   const complete = isMatchComplete(m.scoreA, m.scoreB, state.target);
   if (complete) {
-    return `${m.scoreA > m.scoreB ? "Team Red" : "Team Orange"} wins, ${m.scoreA} to ${m.scoreB}`;
+    return `${m.scoreA > m.scoreB ? "Team Green" : "Team Orange"} wins, ${m.scoreA} to ${m.scoreB}`;
   }
   if (m.rule === "rally") return `${prefix}${m.scoreA}, ${m.scoreB}`;
   const srvScore = m.servingTeam === "A" ? m.scoreA : m.scoreB;
@@ -255,8 +255,9 @@ export function renderLiveMatch() {
     m.servingTeam === "A"
       ? isEvenCourt ? m.posA.right : m.posA.left
       : isEvenCourt ? m.posB.right : m.posB.left;
+  const activeTeamName = m.servingTeam === "A" ? "Team Green" : "Team Orange";
   document.getElementById("serverStatusText").textContent =
-    `${teamLabel(m.servingTeam)} Serving: ${state.players[activeServerPlayerIdx]} (${courtSideKey} / ${isEvenCourt ? "Even" : "Odd"} Court)`;
+    `${activeTeamName} Serving: ${state.players[activeServerPlayerIdx]} (${courtSideKey} / ${isEvenCourt ? "Even" : "Odd"} Court)`;
 
   document.getElementById("teamABtnNames").textContent = `${state.players[m.posA.right]} & ${state.players[m.posA.left]}`;
   document.getElementById("teamBBtnNames").textContent = `${state.players[m.posB.right]} & ${state.players[m.posB.left]}`;
@@ -269,14 +270,14 @@ export function renderLiveMatch() {
       m.servingTeam === "A"
         ? `+1 Point (${m.scoreA + 1} - ${m.scoreB} - ${m.serverNum})`
         : m.serverNum === 1
-          ? `Server 2 (${m.scoreB} - ${m.scoreA} - 2)`
-          : `Side Out (${m.scoreA} - ${m.scoreB} - 1)`;
+        ? `Server 2 (${m.scoreB} - ${m.scoreA} - 2)`
+        : `Side Out (${m.scoreA} - ${m.scoreB} - 1)`;
     document.getElementById("teamBOutcomeTag").textContent =
       m.servingTeam === "B"
         ? `+1 Point (${m.scoreB + 1} - ${m.scoreA} - ${m.serverNum})`
         : m.serverNum === 1
-          ? `Server 2 (${m.scoreA} - ${m.scoreB} - 2)`
-          : `Side Out (${m.scoreB} - ${m.scoreA} - 1)`;
+        ? `Server 2 (${m.scoreA} - ${m.scoreB} - 2)`
+        : `Side Out (${m.scoreB} - ${m.scoreA} - 1)`;
   }
 
   const complete = isMatchComplete(m.scoreA, m.scoreB, state.target);
@@ -284,7 +285,7 @@ export function renderLiveMatch() {
   if (complete) {
     const winnerLabel =
       m.scoreA > m.scoreB
-        ? `Team Red (${state.players[m.posA.right]} & ${state.players[m.posA.left]})`
+        ? `Team Green (${state.players[m.posA.right]} & ${state.players[m.posA.left]})`
         : `Team Orange (${state.players[m.posB.right]} & ${state.players[m.posB.left]})`;
     winBanner.textContent = `Match Complete! ${winnerLabel} wins ${m.scoreA} – ${m.scoreB}. Tap "Finish & Save Score" above.`;
     winBanner.classList.remove("hidden");
@@ -294,8 +295,10 @@ export function renderLiveMatch() {
 
   const courtGrid = document.querySelector(".court-grid");
   const rallyActions = document.querySelector(".rally-actions");
+  const swapTeamPlayersRow = document.getElementById("swapTeamPlayersRow");
   if (courtGrid) courtGrid.classList.toggle("ends-swapped", !!m.endsSwapped);
   if (rallyActions) rallyActions.classList.toggle("ends-swapped", !!m.endsSwapped);
+  if (swapTeamPlayersRow) swapTeamPlayersRow.classList.toggle("ends-swapped", !!m.endsSwapped);
 
   const midpointBanner = document.getElementById("midpointBanner");
   if (midpointBanner) {
