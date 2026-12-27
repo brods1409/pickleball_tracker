@@ -1,10 +1,10 @@
-const CACHE_NAME = "pb-tracker-v19.0.0";
+const CACHE_NAME = "pb-tracker-v20.0.0";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon-192.png",
-  "./icon.512.png",
+  "./icon-512.png",
   "./css/styles.css",
   "./js/rotations.js",
   "./js/supabase-client.js",

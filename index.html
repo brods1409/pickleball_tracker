@@ -128,7 +128,7 @@
 
   <div class="callout-scoreboard">
     <div class="callout-digits" id="calloutDigits">0 - 0 - 2</div>
-    <div class="callout-sub" id="serverStatusText">Team Red Serving — Server 2 (Right / Even Court)</div>
+    <div class="callout-sub" id="serverStatusText">Team Green Serving — Server 2 (Right / Even Court)</div>
   </div>
 
   <div class="court-wrapper">
@@ -168,7 +168,7 @@
 
   <div class="rally-actions">
     <button type="button" class="rally-btn team-a" id="teamARallyBtn">
-      <span class="r-title">Team Red Won Rally</span>
+      <span class="r-title">Team Green Won Rally</span>
       <span class="r-names" id="teamABtnNames">Player 1 &amp; Player 2</span>
       <span class="r-outcome" id="teamAOutcomeTag">+1 Point (1 - 0 - 2)</span>
     </button>
@@ -182,42 +182,73 @@
   <div class="card">
     <div class="card-header">
       <h3 class="card-title">Match Controls &amp; Audio</h3>
-      <button type="button" class="btn btn-sm" id="undoRallyBtn">Undo Last Rally</button>
     </div>
 
-    <div class="controls-bar" style="margin-bottom:10px;align-items:center;">
-      <div class="segmented" id="scoringRuleSelector">
-        <button type="button" data-rule="sideout" class="active">Side-Out Scoring</button>
-        <button type="button" data-rule="rally">Rally Scoring</button>
+    <div class="mc-layout">
+      <!-- Row 1: Scoring Type + Big Red Undo Last Rally -->
+      <div class="mc-row mc-row-top">
+        <div class="segmented" id="scoringRuleSelector">
+          <button type="button" data-rule="sideout" class="active">Side-Out Scoring</button>
+          <button type="button" data-rule="rally">Rally Scoring</button>
+        </div>
+        <button type="button" class="btn btn-undo-red" id="undoRallyBtn">Undo Last Rally</button>
       </div>
-      <button type="button" class="btn btn-sm" id="swapEndsBtn">&#8644; Swap Ends</button>
-      <button type="button" class="btn btn-sm" id="swapTeamASidesBtn">Swap Team Red Sides</button>
-      <button type="button" class="btn btn-sm" id="swapTeamBSidesBtn">Swap Team Orange Sides</button>
-      <button type="button" class="btn btn-sm" id="swapFirstServerBtn">Switch Serving Team</button>
-      <button type="button" class="btn btn-sm" id="toggleServerNumBtn">Toggle Server 1 / 2</button>
-      <button type="button" class="btn btn-sm" id="toggleServerSideBtn">Toggle R / L Side</button>
-      <button type="button" class="btn btn-sm" id="resetDefaultSidesBtn">Default Sides</button>
-      <button type="button" class="btn btn-danger btn-sm" id="restartLiveMatchBtn">Restart Score (Keep Sides)</button>
+
+      <!-- Row 2: Swap Team Players (flips visually with ends-swapped) -->
+      <div class="mc-row mc-grid-2" id="swapTeamPlayersRow">
+        <button type="button" class="btn mc-btn team-a-swap" id="swapTeamASidesBtn">Swap Team Green Players</button>
+        <button type="button" class="btn mc-btn team-b-swap" id="swapTeamBSidesBtn">Swap Team Orange Players</button>
+      </div>
+
+      <!-- Row 3: Switch Serving Team | Swap Ends -->
+      <div class="mc-row mc-grid-2">
+        <button type="button" class="btn mc-btn" id="swapFirstServerBtn">Switch Serving Team</button>
+        <button type="button" class="btn mc-btn" id="swapEndsBtn">&#8644; Swap Ends</button>
+      </div>
+
+      <!-- Row 4: Toggle Server 1/2 | Toggle R/L Side -->
+      <div class="mc-row mc-grid-2">
+        <button type="button" class="btn mc-btn" id="toggleServerNumBtn">Toggle Server 1 / 2</button>
+        <button type="button" class="btn mc-btn" id="toggleServerSideBtn">Toggle R / L Side</button>
+      </div>
+
+      <!-- Row 5: Reset Sides | Reset Scores -->
+      <div class="mc-row mc-grid-2">
+        <button type="button" class="btn mc-btn" id="resetDefaultSidesBtn">Reset Sides</button>
+        <button type="button" class="btn btn-danger mc-btn" id="restartLiveMatchBtn">Reset Scores</button>
+      </div>
     </div>
 
     <div class="voice-panel">
-      <div class="voice-row">
+      <!-- Row 6: 3 equal audio toggle boxes -->
+      <div class="mc-grid-3 voice-grid-row">
         <button type="button" class="btn btn-sm btn-primary" id="toggleVoiceBtn">Voice Callouts: ON</button>
         <button type="button" class="btn btn-sm" id="toggleMicCmdBtn">Voice Commands: OFF</button>
         <button type="button" class="btn btn-sm btn-primary" id="toggleChimeBtn">Referee Chime: ON</button>
-        <button type="button" class="btn btn-sm" id="refreshVoicesBtn">Refresh Voices</button>
-        <button type="button" class="btn btn-sm btn-accent" id="testVoiceBtn">Test Voice</button>
       </div>
+
+      <!-- Row 7: 3 equal voice control boxes (Test Voice | Voice Speed | Refresh Voice) -->
+      <div class="mc-grid-3 voice-grid-row">
+        <button type="button" class="btn btn-sm btn-accent" id="testVoiceBtn">Test Voice</button>
+        <div class="speed-control-wrap">
+          <label for="rateSelect" class="speed-label">Voice Speed</label>
+          <select id="rateSelect" class="voice-select speed-select" aria-label="Voice Speed">
+            <option value="0.9">0.9x Clear</option>
+            <option value="1.0" selected>1.0x Normal</option>
+            <option value="1.15">1.15x Fast</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-sm" id="refreshVoicesBtn">Refresh Voice</button>
+      </div>
+
+      <!-- Row 8: Language dropdown -->
       <div class="voice-row">
         <select id="voiceSelect" class="voice-select" aria-label="Select Phone Voice">
           <option value="">Scanning phone voices...</option>
         </select>
-        <select id="rateSelect" class="voice-select" style="max-width:155px;" aria-label="Speech Rate">
-          <option value="0.9">0.9x Clear</option>
-          <option value="1.0" selected>1.0x Normal</option>
-          <option value="1.15">1.15x Fast</option>
-        </select>
       </div>
+
+      <!-- Row 9: Status pills -->
       <div class="voice-row">
         <span class="status-pill" id="voiceStatusPill">Checking device voices...</span>
         <span class="status-pill hidden" id="micStatusPill">Mic Ready</span>
