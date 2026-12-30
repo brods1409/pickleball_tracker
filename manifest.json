@@ -1,20 +1,25 @@
 {
-  "name": "Pickleball Tracker",
-  "short_name": "Pickleball",
-  "scope": "/pickleball_tracker/",
-  "start_url": "/pickleball_tracker/",
+  "name": "Swansea Pickleball Club — Tracker",
+  "short_name": "PB Tracker",
+  "description": "Live doubles scorekeeper, rotation schedules, and club standings for Swansea Pickleball Club.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f1f5f9",
-  "theme_color": "#0f766e",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
-    }
-    {"src": "icon-512.png",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
