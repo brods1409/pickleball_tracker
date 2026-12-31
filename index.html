@@ -1,273 +1,279 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pickleball Round Robin (4–8 Players) & Live Doubles Scorekeeper</title>
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#0f766e" />
-  <link rel="stylesheet" href="./css/styles.css" />
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+ <title>Pickleball Round Robin (4–8 Players) & Live Doubles Scorekeeper</title>
+ <link rel="manifest" href="./manifest.json" />
+ <meta name="theme-color" content="#0f766e" />
+ <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
 
 <div id="dashboardView" class="view-container">
-  <div class="header-banner">
-    <h1 id="appBannerTitle">Pickleball Round Robin &amp; Live Scorekeeper</h1>
+ <div class="header-banner">
+  <h1 id="appBannerTitle">Pickleball Round Robin &amp; Live Scorekeeper</h1>
+ </div>
+
+ <div class="card" id="cloudSyncCard" style="padding:12px 16px;">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+    <span style="font-size:0.82rem;font-weight:800;color:var(--primary-dark);">Cloud Sync</span>
+    <span class="status-pill warn" id="authStatusPill">Offline / Read-Only</span>
+   </div>
+   <div id="authSignedOutControls" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;justify-content:flex-end;min-width:220px;">
+    <input type="email" id="authEmailInput" class="club-text-input" placeholder="Enter your email for magic link..." style="max-width:260px;padding:7px 10px;font-size:0.86rem;" />
+    <button type="button" class="btn btn-primary btn-sm" id="authSendLinkBtn">Send Sign-In Link</button>
+   </div>
+   <div id="authSignedInControls" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+    <button type="button" class="btn btn-danger btn-sm" id="authSignOutBtn">Sign Out</button>
+   </div>
+  </div>
+  <div id="authMessage" style="font-size:0.8rem;color:var(--muted);margin-top:6px;" class="hidden"></div>
+ </div>
+
+ <div class="card">
+  <div class="card-header">
+   <h2 class="card-title">Session Settings</h2>
+   <div class="controls-bar" style="align-items:center;">
+    <button type="button" class="btn btn-sm" id="shuffleBtn">Shuffle Positions</button>
+   </div>
+  </div>
+  <div class="controls-bar">
+   <div>
+    <div class="setting-label">NUMBER OF PLAYERS</div>
+    <div class="segmented" id="playerCountSelector">
+     <button type="button" data-count="4" data-single="1">Single Match</button>
+     <button type="button" data-count="4">4 Players</button>
+     <button type="button" data-count="5">5 Players</button>
+     <button type="button" data-count="6" class="active">6 Players</button>
+     <button type="button" data-count="7">7 Players</button>
+     <button type="button" data-count="8">8 Players</button>
+    </div>
+   </div>
+   <div>
+    <div class="setting-label">ROTATION FORMAT</div>
+    <div class="segmented" id="formatSelector"></div>
+   </div>
+   <div>
+    <div class="setting-label">TARGET SCORE (WIN BY 2)</div>
+    <div class="segmented" id="targetSelector">
+     <button type="button" data-target="11" class="active">11 Pts</button>
+     <button type="button" data-target="15">15 Pts</button>
+     <button type="button" data-target="21">21 Pts</button>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <div class="card">
+  <div class="card-header">
+   <h2 class="card-title" id="rosterHeading">Today's Lineup (1–6)</h2>
+   <div class="controls-bar" style="align-items:center;gap:8px;">
+    <span style="font-size:0.8rem;color:var(--muted);" id="savedCountLabel">0 saved players</span>
+    <button type="button" class="btn btn-sm btn-primary" id="toggleClubDrawerBtn">Manage Club Roster</button>
+   </div>
   </div>
 
-  <div class="card" id="cloudSyncCard" style="padding:12px 16px;">
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-        <span style="font-size:0.82rem;font-weight:800;color:var(--primary-dark);">Cloud Sync</span>
-        <span class="status-pill warn" id="authStatusPill">Offline / Read-Only</span>
-      </div>
-      <div id="authSignedOutControls" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;justify-content:flex-end;min-width:220px;">
-        <input type="email" id="authEmailInput" class="club-text-input" placeholder="Enter your email for magic link..." style="max-width:260px;padding:7px 10px;font-size:0.86rem;" />
-        <button type="button" class="btn btn-primary btn-sm" id="authSendLinkBtn">Send Sign-In Link</button>
-      </div>
-      <div id="authSignedInControls" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-        <button type="button" class="btn btn-sm" id="authSyncNowBtn">Sync Now</button>
-        <button type="button" class="btn btn-danger btn-sm" id="authSignOutBtn">Sign Out</button>
-      </div>
-    </div>
-    <div id="authMessage" style="font-size:0.8rem;color:var(--muted);margin-top:6px;" class="hidden"></div>
+  <div id="clubRosterDrawer" class="club-drawer hidden">
+   <div class="club-add-row">
+    <input type="text" id="newClubNameInput" class="club-text-input" placeholder="Enter player name (or comma-separated names)..." maxlength="160" />
+    <button type="button" class="btn btn-primary btn-sm" id="addClubNameBtn">Add to Roster</button>
+    <button type="button" class="btn btn-sm" id="fillLineupFromRosterBtn" title="Fill empty slots from saved roster">Auto-Fill Empty Slots</button>
+    <button type="button" class="btn btn-danger btn-sm" id="clearClubRosterBtn">Clear Saved List</button>
+   </div>
+   <div class="club-chips" id="clubChipsContainer"></div>
   </div>
 
-  <div class="card">
-    <div class="card-header">
-      <h2 class="card-title">Session Settings</h2>
-      <div class="controls-bar" style="align-items:center;">
-        <button type="button" class="btn btn-sm" id="shuffleBtn">Shuffle Positions</button>
-        <button type="button" class="btn btn-danger btn-sm" id="resetScoresBtn">Reset Scores</button>
-      </div>
-    </div>
-    <div class="controls-bar">
-      <div>
-        <div class="setting-label">NUMBER OF PLAYERS</div>
-        <div class="segmented" id="playerCountSelector">
-          <button type="button" data-count="4">4 Players</button>
-          <button type="button" data-count="5">5 Players</button>
-          <button type="button" data-count="6" class="active">6 Players</button>
-          <button type="button" data-count="7">7 Players</button>
-          <button type="button" data-count="8">8 Players</button>
-        </div>
-      </div>
-      <div>
-        <div class="setting-label">ROTATION FORMAT</div>
-        <div class="segmented" id="formatSelector"></div>
-      </div>
-      <div>
-        <div class="setting-label">TARGET SCORE (WIN BY 2)</div>
-        <div class="segmented" id="targetSelector">
-          <button type="button" data-target="11" class="active">11 Pts</button>
-          <button type="button" data-target="15">15 Pts</button>
-          <button type="button" data-target="21">21 Pts</button>
-        </div>
-      </div>
-    </div>
+  <div class="roster-grid" id="rosterGrid"></div>
+  <div id="duplicateWarning" class="dup-warning hidden"></div>
+ </div>
+
+ <div class="card">
+  <div class="card-header">
+   <h2 class="card-title" id="scheduleHeading">Match Schedule (6 Games)</h2>
   </div>
+  <div class="matches-grid" id="matchesGrid"></div>
+ </div>
 
-  <div class="card">
-    <div class="card-header">
-      <h2 class="card-title" id="rosterHeading">Today's Lineup (1–6)</h2>
-      <div class="controls-bar" style="align-items:center;gap:8px;">
-        <span style="font-size:0.8rem;color:var(--muted);" id="savedCountLabel">0 saved players</span>
-        <button type="button" class="btn btn-sm btn-primary" id="toggleClubDrawerBtn">Manage Club Roster</button>
-      </div>
-    </div>
-
-    <div id="clubRosterDrawer" class="club-drawer hidden">
-      <div class="club-add-row">
-        <input type="text" id="newClubNameInput" class="club-text-input" placeholder="Enter player name (or comma-separated names)..." maxlength="160" />
-        <button type="button" class="btn btn-primary btn-sm" id="addClubNameBtn">Add to Roster</button>
-        <button type="button" class="btn btn-sm" id="fillLineupFromRosterBtn" title="Fill empty slots from saved roster">Auto-Fill Empty Slots</button>
-        <button type="button" class="btn btn-danger btn-sm" id="clearClubRosterBtn">Clear Saved List</button>
-      </div>
-      <div class="club-chips" id="clubChipsContainer"></div>
-    </div>
-
-    <div class="roster-grid" id="rosterGrid"></div>
-    <div id="duplicateWarning" class="dup-warning hidden"></div>
+ <div class="card">
+  <div class="card-header">
+   <h2 class="card-title">Live Standings</h2>
+   <span style="font-size:0.8rem;color:var(--muted);" id="rankingCriteriaText">Ranked by Wins, then Point Differential</span>
   </div>
-
-  <div class="card">
-    <div class="card-header">
-      <h2 class="card-title" id="scheduleHeading">Match Schedule (6 Games)</h2>
-    </div>
-    <div class="matches-grid" id="matchesGrid"></div>
+  <div class="table-wrap">
+   <table>
+    <thead id="standingsHead"></thead>
+    <tbody id="standingsBody"></tbody>
+   </table>
   </div>
-
-  <div class="card">
-    <div class="card-header">
-      <h2 class="card-title">Live Standings</h2>
-      <span style="font-size:0.8rem;color:var(--muted);" id="rankingCriteriaText">Ranked by Wins, then Point Differential</span>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead id="standingsHead"></thead>
-        <tbody id="standingsBody"></tbody>
-      </table>
-    </div>
+  <div id="standingsSyncBar" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border, #e2e8f0);display:flex;flex-direction:column;align-items:flex-start;gap:8px;">
+   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+    <button type="button" class="btn btn-sm btn-primary" id="standingsSyncNowBtn">Sync Now</button>
+    <button type="button" class="btn btn-danger btn-sm" id="resetScoresBtn" disabled>Reset Scores</button>
+   </div>
+   <div id="standingsSyncMessage" style="font-size:0.8rem;color:var(--muted);" class="hidden"></div>
   </div>
+ </div>
 </div>
 
 <div id="liveMatchView" class="view-container hidden">
-  <div class="live-topbar">
-    <div class="live-title-group">
-      <h2 id="liveGameTitle">Game 1 — Live Doubles Scorekeeper</h2>
-      <p id="liveRestingText">Sitting out: Player 5, Player 6</p>
+ <div class="live-topbar">
+  <div class="live-title-group">
+   <h2 id="liveGameTitle">Game 1 — Live Doubles Scorekeeper</h2>
+   <p id="liveRestingText">Sitting out: Player 5, Player 6</p>
+  </div>
+  <div class="controls-bar" style="align-items:center;">
+   <button type="button" class="btn btn-primary btn-sm" id="finishSaveBtn">Finish &amp; Save Score</button>
+   <button type="button" class="btn btn-sm" id="backToScheduleBtn">Back to Schedule</button>
+  </div>
+ </div>
+
+ <div id="winBanner" class="banner-win hidden"></div>
+ <div id="midpointBanner" class="banner-win hidden" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;"></div>
+
+ <div class="callout-scoreboard">
+  <div id="preMatchStartWrap" class="pre-match-wrap">
+   <button type="button" class="btn btn-primary btn-start-match" id="startMatchBtn">Start Match</button>
+  </div>
+  <div id="activeScoreWrap" class="hidden">
+   <div class="callout-digits" id="calloutDigits">0 - 0 - 2</div>
+   <div class="callout-sub" id="serverStatusText">Team Green Serving — Server 2 (Right / Even Court)</div>
+   <div class="match-timer" id="matchTimerText">Match Time: 00:00</div>
+  </div>
+ </div>
+
+ <div class="court-wrapper">
+  <div class="court-grid">
+   <div class="court-side">
+    <div class="service-box" id="boxA_Left" data-box="A:left">
+     <span class="box-pos">Left / Odd Court</span>
+     <span class="box-player" id="nameA_Left">Player 2</span>
+     <span class="role-badge hidden" id="badgeA_Left"></span>
     </div>
-    <div class="controls-bar" style="align-items:center;">
-      <button type="button" class="btn btn-primary btn-sm" id="finishSaveBtn">Finish &amp; Save Score</button>
-      <button type="button" class="btn btn-sm" id="backToScheduleBtn">Back to Schedule</button>
+    <div class="service-box" id="boxA_Right" data-box="A:right">
+     <span class="box-pos">Right / Even Court</span>
+     <span class="box-player" id="nameA_Right">Player 1</span>
+     <span class="role-badge hidden" id="badgeA_Right"></span>
     </div>
+   </div>
+
+   <div class="kitchen-net">
+    <div class="net-line"></div>
+    <span class="kitchen-text">NON-VOLLEY ZONE</span>
+   </div>
+
+   <div class="court-side">
+    <div class="service-box" id="boxB_Right" data-box="B:right">
+     <span class="box-pos">Right / Even Court</span>
+     <span class="box-player" id="nameB_Right">Player 3</span>
+     <span class="role-badge hidden" id="badgeB_Right"></span>
+    </div>
+    <div class="service-box" id="boxB_Left" data-box="B:left">
+     <span class="box-pos">Left / Odd Court</span>
+     <span class="box-player" id="nameB_Left">Player 4</span>
+     <span class="role-badge hidden" id="badgeB_Left"></span>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <div class="rally-actions">
+  <button type="button" class="rally-btn team-a" id="teamARallyBtn">
+   <span class="r-title">Team Green Won Rally</span>
+   <span class="r-names" id="teamABtnNames">Player 1 &amp; Player 2</span>
+   <span class="r-outcome" id="teamAOutcomeTag">+1 Point (1 - 0 - 2)</span>
+  </button>
+  <button type="button" class="rally-btn team-b" id="teamBRallyBtn">
+   <span class="r-title">Team Orange Won Rally</span>
+   <span class="r-names" id="teamBBtnNames">Player 3 &amp; Player 4</span>
+   <span class="r-outcome" id="teamBOutcomeTag">Side Out (0 - 0 - 1)</span>
+  </button>
+ </div>
+
+ <div class="card">
+  <div class="card-header mc-header-row">
+   <h3 class="card-title">Match Controls &amp; Audio</h3>
+   <button type="button" class="btn btn-undo-red" id="undoRallyBtn">Undo Last Rally</button>
   </div>
 
-  <div id="winBanner" class="banner-win hidden"></div>
-  <div id="midpointBanner" class="banner-win hidden" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;"></div>
+  <div class="mc-layout">
+   <!-- Row 1: Scoring Type (full width) -->
+   <div class="mc-row mc-row-top">
+    <div class="segmented" id="scoringRuleSelector">
+     <button type="button" data-rule="sideout" class="active">Side-Out Scoring</button>
+     <button type="button" data-rule="rally">Rally Scoring</button>
+    </div>
+   </div>
 
-  <div class="callout-scoreboard">
-    <div id="preMatchStartWrap" class="pre-match-wrap">
-      <button type="button" class="btn btn-primary btn-start-match" id="startMatchBtn">Start Match</button>
-    </div>
-    <div id="activeScoreWrap" class="hidden">
-      <div class="callout-digits" id="calloutDigits">0 - 0 - 2</div>
-      <div class="callout-sub" id="serverStatusText">Team Green Serving — Server 2 (Right / Even Court)</div>
-      <div class="match-timer" id="matchTimerText">Match Time: 00:00</div>
-    </div>
+   <!-- Row 2: Swap Team Players (flips visually with ends-swapped) -->
+   <div class="mc-row mc-grid-2" id="swapTeamPlayersRow">
+    <button type="button" class="btn mc-btn team-a-swap" id="swapTeamASidesBtn">Swap Team Green Players</button>
+    <button type="button" class="btn mc-btn team-b-swap" id="swapTeamBSidesBtn">Swap Team Orange Players</button>
+   </div>
+
+   <!-- Row 3: Switch Serving Team | Swap Ends -->
+   <div class="mc-row mc-grid-2">
+    <button type="button" class="btn mc-btn" id="swapFirstServerBtn">Switch Serving Team</button>
+    <button type="button" class="btn mc-btn" id="swapEndsBtn">&#8644; Swap Ends</button>
+   </div>
+
+   <!-- Row 4: Toggle Server 1/2 | Toggle R/L Side -->
+   <div class="mc-row mc-grid-2">
+    <button type="button" class="btn mc-btn" id="toggleServerNumBtn">Toggle Server 1 / 2</button>
+    <button type="button" class="btn mc-btn" id="toggleServerSideBtn">Toggle R / L Side</button>
+   </div>
+
+   <!-- Row 5: Reset Sides | Reset Scores -->
+   <div class="mc-row mc-grid-2">
+    <button type="button" class="btn mc-btn" id="resetDefaultSidesBtn">Reset Sides</button>
+    <button type="button" class="btn btn-danger mc-btn" id="restartLiveMatchBtn">Reset Scores</button>
+   </div>
   </div>
 
-  <div class="court-wrapper">
-    <div class="court-grid">
-      <div class="court-side">
-        <div class="service-box" id="boxA_Left" data-box="A:left">
-          <span class="box-pos">Left / Odd Court</span>
-          <span class="box-player" id="nameA_Left">Player 2</span>
-          <span class="role-badge hidden" id="badgeA_Left"></span>
-        </div>
-        <div class="service-box" id="boxA_Right" data-box="A:right">
-          <span class="box-pos">Right / Even Court</span>
-          <span class="box-player" id="nameA_Right">Player 1</span>
-          <span class="role-badge hidden" id="badgeA_Right"></span>
-        </div>
-      </div>
+  <div class="voice-panel">
+   <!-- Row 6: 3 equal audio toggle boxes -->
+   <div class="mc-grid-3 voice-grid-row">
+    <button type="button" class="btn btn-sm btn-primary" id="toggleVoiceBtn">Voice Callouts: ON</button>
+    <button type="button" class="btn btn-sm" id="toggleMicCmdBtn">Voice Commands: OFF</button>
+    <button type="button" class="btn btn-sm btn-primary" id="toggleChimeBtn">Referee Chime: ON</button>
+   </div>
 
-      <div class="kitchen-net">
-        <div class="net-line"></div>
-        <span class="kitchen-text">NON-VOLLEY ZONE</span>
-      </div>
-
-      <div class="court-side">
-        <div class="service-box" id="boxB_Right" data-box="B:right">
-          <span class="box-pos">Right / Even Court</span>
-          <span class="box-player" id="nameB_Right">Player 3</span>
-          <span class="role-badge hidden" id="badgeB_Right"></span>
-        </div>
-        <div class="service-box" id="boxB_Left" data-box="B:left">
-          <span class="box-pos">Left / Odd Court</span>
-          <span class="box-player" id="nameB_Left">Player 4</span>
-          <span class="role-badge hidden" id="badgeB_Left"></span>
-        </div>
-      </div>
+   <!-- Row 7: 3 equal voice control boxes (Test Voice | Voice Speed | Refresh Voice) -->
+   <div class="mc-grid-3 voice-grid-row">
+    <button type="button" class="btn btn-sm btn-accent" id="testVoiceBtn">Test Voice</button>
+    <div class="speed-control-wrap">
+     <label for="rateSelect" class="speed-label">Voice Speed</label>
+     <select id="rateSelect" class="voice-select speed-select" aria-label="Voice Speed">
+      <option value="0.9">0.9x Clear</option>
+      <option value="1.0" selected>1.0x Normal</option>
+      <option value="1.15">1.15x Fast</option>
+     </select>
     </div>
+    <button type="button" class="btn btn-sm" id="refreshVoicesBtn">Refresh Voice</button>
+   </div>
+
+   <!-- Row 8: Language dropdown -->
+   <div class="voice-row">
+    <select id="voiceSelect" class="voice-select" aria-label="Select Phone Voice">
+     <option value="">Scanning phone voices...</option>
+    </select>
+   </div>
+
+   <!-- Row 9: Status pills -->
+   <div class="voice-row">
+    <span class="status-pill" id="voiceStatusPill">Checking device voices...</span>
+    <span class="status-pill hidden" id="micStatusPill">Mic Ready</span>
+   </div>
   </div>
-
-  <div class="rally-actions">
-    <button type="button" class="rally-btn team-a" id="teamARallyBtn">
-      <span class="r-title">Team Green Won Rally</span>
-      <span class="r-names" id="teamABtnNames">Player 1 &amp; Player 2</span>
-      <span class="r-outcome" id="teamAOutcomeTag">+1 Point (1 - 0 - 2)</span>
-    </button>
-    <button type="button" class="rally-btn team-b" id="teamBRallyBtn">
-      <span class="r-title">Team Orange Won Rally</span>
-      <span class="r-names" id="teamBBtnNames">Player 3 &amp; Player 4</span>
-      <span class="r-outcome" id="teamBOutcomeTag">Side Out (0 - 0 - 1)</span>
-    </button>
-  </div>
-
-  <div class="card">
-    <div class="card-header mc-header-row">
-      <h3 class="card-title">Match Controls &amp; Audio</h3>
-      <button type="button" class="btn btn-undo-red" id="undoRallyBtn">Undo Last Rally</button>
-    </div>
-
-    <div class="mc-layout">
-      <!-- Row 1: Scoring Type (full width) -->
-      <div class="mc-row mc-row-top">
-        <div class="segmented" id="scoringRuleSelector">
-          <button type="button" data-rule="sideout" class="active">Side-Out Scoring</button>
-          <button type="button" data-rule="rally">Rally Scoring</button>
-        </div>
-      </div>
-
-      <!-- Row 2: Swap Team Players (flips visually with ends-swapped) -->
-      <div class="mc-row mc-grid-2" id="swapTeamPlayersRow">
-        <button type="button" class="btn mc-btn team-a-swap" id="swapTeamASidesBtn">Swap Team Green Players</button>
-        <button type="button" class="btn mc-btn team-b-swap" id="swapTeamBSidesBtn">Swap Team Orange Players</button>
-      </div>
-
-      <!-- Row 3: Switch Serving Team | Swap Ends -->
-      <div class="mc-row mc-grid-2">
-        <button type="button" class="btn mc-btn" id="swapFirstServerBtn">Switch Serving Team</button>
-        <button type="button" class="btn mc-btn" id="swapEndsBtn">&#8644; Swap Ends</button>
-      </div>
-
-      <!-- Row 4: Toggle Server 1/2 | Toggle R/L Side -->
-      <div class="mc-row mc-grid-2">
-        <button type="button" class="btn mc-btn" id="toggleServerNumBtn">Toggle Server 1 / 2</button>
-        <button type="button" class="btn mc-btn" id="toggleServerSideBtn">Toggle R / L Side</button>
-      </div>
-
-      <!-- Row 5: Reset Sides | Reset Scores -->
-      <div class="mc-row mc-grid-2">
-        <button type="button" class="btn mc-btn" id="resetDefaultSidesBtn">Reset Sides</button>
-        <button type="button" class="btn btn-danger mc-btn" id="restartLiveMatchBtn">Reset Scores</button>
-      </div>
-    </div>
-
-    <div class="voice-panel">
-      <!-- Row 6: 3 equal audio toggle boxes -->
-      <div class="mc-grid-3 voice-grid-row">
-        <button type="button" class="btn btn-sm btn-primary" id="toggleVoiceBtn">Voice Callouts: ON</button>
-        <button type="button" class="btn btn-sm" id="toggleMicCmdBtn">Voice Commands: OFF</button>
-        <button type="button" class="btn btn-sm btn-primary" id="toggleChimeBtn">Referee Chime: ON</button>
-      </div>
-
-      <!-- Row 7: 3 equal voice control boxes (Test Voice | Voice Speed | Refresh Voice) -->
-      <div class="mc-grid-3 voice-grid-row">
-        <button type="button" class="btn btn-sm btn-accent" id="testVoiceBtn">Test Voice</button>
-        <div class="speed-control-wrap">
-          <label for="rateSelect" class="speed-label">Voice Speed</label>
-          <select id="rateSelect" class="voice-select speed-select" aria-label="Voice Speed">
-            <option value="0.9">0.9x Clear</option>
-            <option value="1.0" selected>1.0x Normal</option>
-            <option value="1.15">1.15x Fast</option>
-          </select>
-        </div>
-        <button type="button" class="btn btn-sm" id="refreshVoicesBtn">Refresh Voice</button>
-      </div>
-
-      <!-- Row 8: Language dropdown -->
-      <div class="voice-row">
-        <select id="voiceSelect" class="voice-select" aria-label="Select Phone Voice">
-          <option value="">Scanning phone voices...</option>
-        </select>
-      </div>
-
-      <!-- Row 9: Status pills -->
-      <div class="voice-row">
-        <span class="status-pill" id="voiceStatusPill">Checking device voices...</span>
-        <span class="status-pill hidden" id="micStatusPill">Mic Ready</span>
-      </div>
-    </div>
-  </div>
+ </div>
 </div>
 
 <script type="module" src="./js/app.js"></script>
 <script>
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js");
-  }
+ if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js");
+ }
 </script>
 </body>
 </html>
